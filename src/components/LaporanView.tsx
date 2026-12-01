@@ -154,27 +154,27 @@ export const LaporanView: React.FC<LaporanViewProps> = ({ kekuatan, pencapaian }
   };
 
   return (
-    <div className="space-y-5">
-      <div className="glass-surface glass-interactive rounded-2xl p-5">
-        <div className="flex flex-col gap-3 border-b border-slate-200/80 pb-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-6">
+      <div className="surface-card p-4 sm:p-6">
+        <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
+            <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
               Laporan SK@S · SK Morib ({yearLabel})
             </h1>
-            <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
+            <p className="mt-1 text-sm text-slate-600">
               Rumusan Standard 1–3 SKPM · Tarikh jana:{' '}
-              <span className="font-mono-tabular font-semibold text-slate-800">
+              <span className="tabular-nums font-semibold text-slate-800">
                 {formatDateMY(new Date().toISOString().slice(0, 10))}
               </span>
             </p>
           </div>
-          <div className="no-print flex flex-wrap items-center gap-2 shrink-0">
+          <div className="no-print flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center shrink-0">
             <select
               id="laporan-tahun"
               aria-label="Tahun Laporan"
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
-              className="w-auto min-w-[140px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-teal-600 focus:outline-none"
+              className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 sm:w-auto sm:min-w-[140px]"
             >
               <option value="Semua">Semua Tahun</option>
               {availableYears.map((yr) => (
@@ -183,63 +183,93 @@ export const LaporanView: React.FC<LaporanViewProps> = ({ kekuatan, pencapaian }
                 </option>
               ))}
             </select>
-            <button
-              type="button"
-              onClick={handleExportMasterCsv}
-              className="glass-interactive inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white/95 px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-white whitespace-nowrap shrink-0"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Eksport CSV
-            </button>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="glass-interactive inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 px-4 py-2 text-xs font-bold text-white shadow-sm hover:opacity-95 whitespace-nowrap shrink-0"
-            >
-              <Printer className="h-3.5 w-3.5" />
-              Cetak
-            </button>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+              <button
+                type="button"
+                onClick={handleExportMasterCsv}
+                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
+              >
+                <Download className="h-4 w-4" />
+                Eksport CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+              >
+                <Printer className="h-4 w-4" />
+                Cetak
+              </button>
+            </div>
           </div>
         </div>
 
         {/* Dua Kad Analisis Berasingan: 1. Analisis Kekuatan, 2. Analisis Pencapaian */}
-        <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Kad 1: Analisis Kekuatan */}
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="bg-gradient-to-r from-sky-700 via-cyan-700 to-teal-700 px-4 py-3 text-xs font-bold uppercase tracking-wider text-white">
+          <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <div className="bg-slate-800 px-4 py-3 text-sm font-bold text-white">
               Analisis Kekuatan Guru ({yearLabel})
             </div>
-            <table className="w-full text-left text-sm">
+
+            {/* Mudah Alih (< md): Kad menegak tanpa skrol melintang */}
+            <div className="divide-y divide-slate-200 md:hidden">
+              {kekuatanAnalysis.rows.map((row) => (
+                <div key={row.jenis} className="space-y-1.5 px-4 py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-slate-900">{row.jenis}</span>
+                    <span className="tabular-nums text-base font-bold text-slate-900">
+                      {row.jumlah}
+                    </span>
+                  </div>
+                  <div className="tabular-nums flex items-center gap-4 text-xs text-slate-600">
+                    <span>Sekolah / Daerah: {row.sekolahDaerah}</span>
+                    <span className="font-semibold text-green-700">
+                      Negeri+: {row.negeriKeAtas}
+                    </span>
+                  </div>
+                </div>
+              ))}
+              <div className="flex items-center justify-between bg-slate-50 px-4 py-3 text-sm font-bold text-slate-900">
+                <span>Jumlah Lantikan ({kekuatanAnalysis.totalGuru} Guru)</span>
+                <span className="tabular-nums text-base text-green-700">
+                  {kekuatanAnalysis.totalLantikan}
+                </span>
+              </div>
+            </div>
+
+            {/* Desktop (md+) */}
+            <table className="hidden w-full text-left text-sm md:table">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-600">
-                  <th className="px-4 py-2.5 font-semibold">Kategori Peranan</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">Sekolah / Daerah</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">Negeri+</th>
-                  <th className="px-4 py-2.5 text-right font-semibold">Jumlah</th>
+                <tr className="border-b border-slate-200 bg-slate-100 text-xs font-semibold text-slate-700">
+                  <th className="px-4 py-3">Kategori Peranan</th>
+                  <th className="px-3 py-3 text-right">Sekolah / Daerah</th>
+                  <th className="px-3 py-3 text-right">Negeri+</th>
+                  <th className="px-4 py-3 text-right">Jumlah</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-200">
                 {kekuatanAnalysis.rows.map((row) => (
                   <tr key={row.jenis}>
-                    <td className="px-4 py-2.5 font-medium text-slate-900">{row.jenis}</td>
-                    <td className="font-mono-tabular px-3 py-2.5 text-right text-slate-700">
+                    <td className="px-4 py-3 text-[15px] font-medium text-slate-900">{row.jenis}</td>
+                    <td className="tabular-nums px-3 py-3 text-right text-slate-700">
                       {row.sekolahDaerah}
                     </td>
-                    <td className="font-mono-tabular px-3 py-2.5 text-right text-emerald-700 font-semibold">
+                    <td className="tabular-nums px-3 py-3 text-right font-semibold text-green-700">
                       {row.negeriKeAtas}
                     </td>
-                    <td className="font-mono-tabular px-4 py-2.5 text-right font-bold text-slate-900">
+                    <td className="tabular-nums px-4 py-3 text-right font-bold text-slate-900">
                       {row.jumlah}
                     </td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
-                <tr className="border-t border-slate-200 bg-slate-50 text-xs font-bold text-slate-900">
-                  <td className="px-4 py-2.5" colSpan={3}>
+                <tr className="border-t border-slate-200 bg-slate-50 text-sm font-bold text-slate-900">
+                  <td className="px-4 py-3" colSpan={3}>
                     Jumlah Lantikan ({kekuatanAnalysis.totalGuru} Guru Terlibat)
                   </td>
-                  <td className="font-mono-tabular px-4 py-2.5 text-right text-sm text-teal-800">
+                  <td className="tabular-nums px-4 py-3 text-right text-base text-green-700">
                     {kekuatanAnalysis.totalLantikan}
                   </td>
                 </tr>
@@ -248,45 +278,76 @@ export const LaporanView: React.FC<LaporanViewProps> = ({ kekuatan, pencapaian }
           </div>
 
           {/* Kad 2: Analisis Pencapaian */}
-          <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="bg-gradient-to-r from-emerald-700 via-teal-700 to-cyan-700 px-4 py-3 text-xs font-bold uppercase tracking-wider text-white">
+          <div className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <div className="bg-slate-800 px-4 py-3 text-sm font-bold text-white">
               Analisis Pencapaian Murid ({yearLabel})
             </div>
-            <table className="w-full text-left text-sm">
+
+            {/* Mudah Alih (< md): Kad menegak tanpa skrol melintang */}
+            <div className="divide-y divide-slate-200 md:hidden">
+              {pencapaianAnalysis.rows.map((row) => (
+                <div key={row.peringkat} className="space-y-1.5 px-4 py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-slate-900">{row.peringkat}</span>
+                    <span className="tabular-nums text-base font-bold text-slate-900">
+                      {row.jumlah}
+                    </span>
+                  </div>
+                  <div className="tabular-nums flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                    <span className="font-semibold text-green-700">
+                      Johan/Emas: {row.johanEmas}
+                    </span>
+                    <span>Naib/Perak: {row.naibPerak}</span>
+                    <span>Ke-3–5/Lain: {row.lainGangsa}</span>
+                  </div>
+                </div>
+              ))}
+              <div className="flex items-center justify-between bg-slate-50 px-4 py-3 text-sm font-bold text-slate-900">
+                <span>Jumlah Rekod Pencapaian</span>
+                <span className="tabular-nums text-base text-blue-600">
+                  {pencapaianAnalysis.total}
+                </span>
+              </div>
+            </div>
+
+            {/* Desktop (md+) */}
+            <table className="hidden w-full text-left text-sm md:table">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-xs text-slate-600">
-                  <th className="px-4 py-2.5 font-semibold">Peringkat</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">Johan / Emas</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">Naib / Perak</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">Ke-3–5 / Lain</th>
-                  <th className="px-4 py-2.5 text-right font-semibold">Jumlah</th>
+                <tr className="border-b border-slate-200 bg-slate-100 text-xs font-semibold text-slate-700">
+                  <th className="px-4 py-3">Peringkat</th>
+                  <th className="px-3 py-3 text-right">Johan / Emas</th>
+                  <th className="px-3 py-3 text-right">Naib / Perak</th>
+                  <th className="px-3 py-3 text-right">Ke-3–5 / Lain</th>
+                  <th className="px-4 py-3 text-right">Jumlah</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-200">
                 {pencapaianAnalysis.rows.map((row) => (
                   <tr key={row.peringkat}>
-                    <td className="px-4 py-2.5 font-medium text-slate-900">{row.peringkat}</td>
-                    <td className="font-mono-tabular px-3 py-2.5 text-right font-semibold text-amber-700">
+                    <td className="px-4 py-3 text-[15px] font-medium text-slate-900">
+                      {row.peringkat}
+                    </td>
+                    <td className="tabular-nums px-3 py-3 text-right font-semibold text-green-700">
                       {row.johanEmas}
                     </td>
-                    <td className="font-mono-tabular px-3 py-2.5 text-right text-slate-700">
+                    <td className="tabular-nums px-3 py-3 text-right text-slate-700">
                       {row.naibPerak}
                     </td>
-                    <td className="font-mono-tabular px-3 py-2.5 text-right text-slate-700">
+                    <td className="tabular-nums px-3 py-3 text-right text-slate-700">
                       {row.lainGangsa}
                     </td>
-                    <td className="font-mono-tabular px-4 py-2.5 text-right font-bold text-slate-900">
+                    <td className="tabular-nums px-4 py-3 text-right font-bold text-slate-900">
                       {row.jumlah}
                     </td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
-                <tr className="border-t border-slate-200 bg-slate-50 text-xs font-bold text-slate-900">
-                  <td className="px-4 py-2.5" colSpan={4}>
+                <tr className="border-t border-slate-200 bg-slate-50 text-sm font-bold text-slate-900">
+                  <td className="px-4 py-3" colSpan={4}>
                     Jumlah Rekod Pencapaian Keseluruhan
                   </td>
-                  <td className="font-mono-tabular px-4 py-2.5 text-right text-sm text-blue-900">
+                  <td className="tabular-nums px-4 py-3 text-right text-base text-blue-600">
                     {pencapaianAnalysis.total}
                   </td>
                 </tr>
@@ -294,7 +355,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({ kekuatan, pencapaian }
             </table>
 
             {pencapaianAnalysis.tahapSummary.length > 0 && (
-              <div className="border-t border-slate-200 bg-slate-50/60 px-4 py-2.5 text-xs text-slate-700">
+              <div className="border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700">
                 <span className="font-semibold text-slate-900">Pecahan Tahap: </span>
                 {pencapaianAnalysis.tahapSummary
                   .map((item) => `${item.tahap} (${item.count})`)
@@ -304,48 +365,76 @@ export const LaporanView: React.FC<LaporanViewProps> = ({ kekuatan, pencapaian }
           </div>
         </div>
 
-        <div className="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <div className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-700">
+        {/* Ringkasan Penglibatan Individu Guru */}
+        <div className="mt-6 overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <div className="border-b border-slate-200 bg-slate-100 px-4 py-3 text-sm font-bold text-slate-900">
             Ringkasan Penglibatan Individu Guru SK Morib ({yearLabel})
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 bg-white text-xs text-slate-500">
-                  <th className="w-14 px-4 py-2.5 text-center font-semibold">BIL</th>
-                  <th className="px-4 py-2.5 font-semibold">NAMA GURU</th>
-                  <th className="px-4 py-2.5 font-semibold">JAWATAN</th>
-                  <th className="px-4 py-2.5 text-right font-semibold">LANTIKAN JU / PT / KEPAKARAN</th>
-                  <th className="px-4 py-2.5 text-right font-semibold">REKOD PENCAPAIAN MURID</th>
+
+          {/* Mudah Alih (< md): Kad menegak tanpa skrol melintang */}
+          <div className="divide-y divide-slate-200 md:hidden">
+            {teacherSummary.length === 0 ? (
+              <div className="px-4 py-10 text-center text-sm text-slate-600">
+                Tiada rekod penglibatan guru untuk {yearLabel}.
+              </div>
+            ) : (
+              teacherSummary.map((row, idx) => (
+                <div key={row.nama} className="space-y-1.5 px-4 py-3.5">
+                  <div className="text-xs font-semibold text-slate-500">#{idx + 1}</div>
+                  <div className="text-[15px] font-semibold text-slate-900">{row.nama}</div>
+                  <div className="text-xs text-slate-600">{row.jawatan}</div>
+                  <div className="tabular-nums flex items-center gap-4 pt-1 text-xs">
+                    <span className="font-semibold text-green-700">
+                      Lantikan JU/PT/Kepakaran: {row.lantikanCount}
+                    </span>
+                    <span className="font-semibold text-blue-600">
+                      Pencapaian Murid: {row.pencapaianCount}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop (md+) */}
+          <table className="hidden w-full text-left text-sm md:table">
+            <thead>
+              <tr className="border-b border-slate-200 bg-white text-xs font-semibold text-slate-600">
+                <th className="w-14 px-4 py-3 text-center">BIL</th>
+                <th className="px-4 py-3">NAMA GURU</th>
+                <th className="px-4 py-3">JAWATAN</th>
+                <th className="px-4 py-3 text-right">LANTIKAN JU / PT / KEPAKARAN</th>
+                <th className="px-4 py-3 text-right">REKOD PENCAPAIAN MURID</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {teacherSummary.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-10 text-center text-sm text-slate-600">
+                    Tiada rekod penglibatan guru untuk {yearLabel}.
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {teacherSummary.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-500">
-                      Tiada rekod penglibatan guru untuk {yearLabel}.
+              ) : (
+                teacherSummary.map((row, idx) => (
+                  <tr key={row.nama} className="hover:bg-slate-50">
+                    <td className="tabular-nums px-4 py-3 text-center text-sm text-slate-600">
+                      {idx + 1}
+                    </td>
+                    <td className="px-4 py-3 text-[15px] font-semibold text-slate-900">
+                      {row.nama}
+                    </td>
+                    <td className="px-4 py-3 text-[15px] text-slate-700">{row.jawatan}</td>
+                    <td className="tabular-nums px-4 py-3 text-right text-[15px] font-semibold text-green-700">
+                      {row.lantikanCount}
+                    </td>
+                    <td className="tabular-nums px-4 py-3 text-right text-[15px] font-semibold text-blue-600">
+                      {row.pencapaianCount}
                     </td>
                   </tr>
-                ) : (
-                  teacherSummary.map((row, idx) => (
-                    <tr key={row.nama}>
-                      <td className="font-mono-tabular px-4 py-2.5 text-center text-xs text-slate-500">
-                        {idx + 1}
-                      </td>
-                      <td className="px-4 py-2.5 font-semibold text-slate-900">{row.nama}</td>
-                      <td className="px-4 py-2.5 text-slate-700">{row.jawatan}</td>
-                      <td className="font-mono-tabular px-4 py-2.5 text-right font-semibold text-emerald-800">
-                        {row.lantikanCount}
-                      </td>
-                      <td className="font-mono-tabular px-4 py-2.5 text-right font-semibold text-blue-900">
-                        {row.pencapaianCount}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

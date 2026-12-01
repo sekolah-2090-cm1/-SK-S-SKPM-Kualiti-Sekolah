@@ -7,6 +7,8 @@ import {
   X,
   FileSpreadsheet,
   CalendarRange,
+  ChevronRight,
+  Home,
 } from 'lucide-react';
 import { KekuatanRecord, PencapaianRecord, TeacherRecord } from './types/skas';
 import { KekuatanTable } from './components/KekuatanTable';
@@ -27,6 +29,16 @@ import { getAvailableYears, getKekuatanYears } from './utils/formatters';
 
 type ActiveTab = 'ringkasan' | 'kekuatan' | 'pencapaian' | 'guru' | 'laporan';
 
+type ToastVariant = 'success' | 'error';
+
+const TAB_LABELS: Record<ActiveTab, string> = {
+  ringkasan: 'Ringkasan',
+  kekuatan: 'Kekuatan Kami',
+  pencapaian: 'Pencapaian Kami',
+  guru: 'Senarai Guru',
+  laporan: 'Laporan SK@S',
+};
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('ringkasan');
   const [teachers, setTeachers] = useState<TeacherRecord[]>([]);
@@ -46,17 +58,17 @@ export default function App() {
   const [editingPencapaian, setEditingPencapaian] = useState<PencapaianRecord | null>(null);
 
   const [sheetModalOpen, setSheetModalOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
+  const [toast, setToast] = useState<{ message: string; variant: ToastVariant } | null>(null);
 
-  const showToast = useCallback((msg: string) => {
-    setToastMessage(msg);
+  const showToast = useCallback((message: string, variant: ToastVariant = 'success') => {
+    setToast({ message, variant });
   }, []);
 
   useEffect(() => {
-    if (!toastMessage) return;
-    const timer = setTimeout(() => setToastMessage(''), 3600);
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 4000);
     return () => clearTimeout(timer);
-  }, [toastMessage]);
+  }, [toast]);
 
   const fetchRecords = useCallback(async () => {
     setLoading(true);
@@ -138,7 +150,8 @@ export default function App() {
     showToast(
       isEdit
         ? `Rekod kekuatan ${saved.namaGuru} dikemaskini.`
-        : `Rekod kekuatan ${saved.namaGuru} disimpan.`
+        : `Rekod kekuatan ${saved.namaGuru} disimpan.`,
+      'success'
     );
   };
 
@@ -146,9 +159,9 @@ export default function App() {
     try {
       await deleteKekuatanRecord(id);
       setKekuatan((prev) => prev.filter((r) => r.id !== id));
-      showToast('Rekod kekuatan dipadam.');
+      showToast('Rekod kekuatan berjaya dipadam.', 'success');
     } catch {
-      showToast('Gagal memadam rekod.');
+      showToast('Gagal memadam rekod kekuatan.', 'error');
     }
   };
 
@@ -169,7 +182,8 @@ export default function App() {
     showToast(
       isEdit
         ? `Rekod pencapaian ${saved.namaAktiviti} dikemaskini.`
-        : `Rekod pencapaian ${saved.namaAktiviti} disimpan.`
+        : `Rekod pencapaian ${saved.namaAktiviti} disimpan.`,
+      'success'
     );
   };
 
@@ -177,9 +191,9 @@ export default function App() {
     try {
       await deletePencapaianRecord(id);
       setPencapaian((prev) => prev.filter((r) => r.id !== id));
-      showToast('Rekod pencapaian dipadam.');
+      showToast('Rekod pencapaian berjaya dipadam.', 'success');
     } catch {
-      showToast('Gagal memadam rekod.');
+      showToast('Gagal memadam rekod pencapaian.', 'error');
     }
   };
 
@@ -191,45 +205,17 @@ export default function App() {
         : 'Cache Pelayar';
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-slate-50 text-slate-900">
-      {/* Futuristic Pastel Ambient Lighting */}
-      <div
-        aria-hidden="true"
-        className="no-print pointer-events-none fixed inset-0 -z-10 overflow-hidden"
-      >
-        <div
-          className="absolute -top-36 -left-24 h-[480px] w-[480px] rounded-full opacity-60 blur-3xl"
-          style={{
-            background:
-              'radial-gradient(circle, rgba(125, 211, 252, 0.65) 0%, rgba(125, 211, 252, 0) 70%)',
-          }}
-        />
-        <div
-          className="absolute top-20 right-[-6rem] h-[440px] w-[440px] rounded-full opacity-55 blur-3xl"
-          style={{
-            background:
-              'radial-gradient(circle, rgba(110, 231, 183, 0.65) 0%, rgba(110, 231, 183, 0) 70%)',
-          }}
-        />
-        <div
-          className="absolute bottom-[-8rem] left-1/3 h-[440px] w-[540px] rounded-full opacity-50 blur-3xl"
-          style={{
-            background:
-              'radial-gradient(circle, rgba(165, 180, 252, 0.45) 0%, rgba(165, 180, 252, 0) 70%)',
-          }}
-        />
-      </div>
-
-      {/* Compact Sticky Top Bar */}
-      <header className="no-print sticky top-0 z-30 border-b border-white/90 bg-white/80 backdrop-blur-md shadow-[0_4px_20px_-6px_rgba(15,23,42,0.06)]">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
+      {/* Bar Navigasi Atas Minimalist (60-30-10) */}
+      <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <a
             href="#ringkasan"
             onClick={(e) => {
               e.preventDefault();
               setActiveTab('ringkasan');
             }}
-            className="flex items-center gap-2.5 whitespace-nowrap shrink-0"
+            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-lg"
           >
             {!crestImgError ? (
               <img
@@ -237,54 +223,50 @@ export default function App() {
                 alt="Lencana SK Morib"
                 referrerPolicy="no-referrer"
                 onError={() => setCrestImgError(true)}
-                className="h-9 w-9 rounded-md object-contain"
+                className="h-9 w-9 rounded-lg object-contain"
               />
             ) : (
-              <div className="flex h-9 w-9 items-center justify-center rounded-md bg-gradient-to-br from-emerald-700 to-teal-700 text-xs font-bold text-white">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-800 text-xs font-bold text-white">
                 SKM
               </div>
             )}
-            <span className="font-display text-sm font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 sm:text-base">
+            <span className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
               Portal SK@S SK Morib
             </span>
           </a>
 
           <nav
             aria-label="Navigasi utama"
-            className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600"
+            className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600"
           >
-            {(
-              [
-                ['ringkasan', 'Ringkasan'],
-                ['kekuatan', 'Kekuatan Kami'],
-                ['pencapaian', 'Pencapaian Kami'],
-                ['guru', 'Senarai Guru'],
-                ['laporan', 'Laporan SK@S'],
-              ] as [ActiveTab, string][]
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setActiveTab(key)}
-                className={`border-b-2 py-1 transition-colors whitespace-nowrap shrink-0 ${
-                  activeTab === key
-                    ? 'border-teal-600 font-semibold text-slate-900'
-                    : 'border-transparent hover:text-slate-900'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+            {(Object.keys(TAB_LABELS) as ActiveTab[]).map((key) => {
+              const isActive = activeTab === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setActiveTab(key)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`border-b-2 py-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                    isActive
+                      ? 'border-blue-600 font-bold text-blue-600'
+                      : 'border-transparent hover:text-slate-900'
+                  }`}
+                >
+                  {TAB_LABELS[key]}
+                </button>
+              );
+            })}
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setSheetModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white/90 px-2.5 py-1.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-white whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
               title="Tetapan Google Sheet & Drive"
             >
-              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
+              <FileSpreadsheet className="h-4 w-4 text-green-600" />
               <span className="hidden sm:inline">Sheet</span>
             </button>
             <button
@@ -293,44 +275,54 @@ export default function App() {
                 setActiveTab('laporan');
                 setTimeout(() => window.print(), 150);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-95 whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-slate-800 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
-              <Printer className="h-3.5 w-3.5" />
+              <Printer className="h-4 w-4" />
               Cetak
             </button>
           </div>
         </div>
 
-        {/* Tablet / Mobile Nav Strip */}
-        <div className="flex items-center gap-2 overflow-x-auto border-t border-slate-100 px-4 py-2 lg:hidden">
-          {(
-            [
-              ['ringkasan', 'Ringkasan'],
-              ['kekuatan', 'Kekuatan Kami'],
-              ['pencapaian', 'Pencapaian Kami'],
-              ['guru', 'Senarai Guru'],
-              ['laporan', 'Laporan SK@S'],
-            ] as [ActiveTab, string][]
-          ).map(([tabKey, label]) => (
-            <button
-              key={tabKey}
-              type="button"
-              onClick={() => setActiveTab(tabKey)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${
-                activeTab === tabKey
-                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 font-semibold text-white'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        {/* Navigasi Telefon & Tablet (< lg) — Susunan berbaris tanpa skrol melintang */}
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-200 bg-slate-50 px-4 py-2.5 lg:hidden">
+          {(Object.keys(TAB_LABELS) as ActiveTab[]).map((tabKey) => {
+            const isActive = activeTab === tabKey;
+            return (
+              <button
+                key={tabKey}
+                type="button"
+                onClick={() => setActiveTab(tabKey)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`min-h-[40px] rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                {TAB_LABELS[tabKey]}
+              </button>
+            );
+          })}
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1280px] space-y-5 px-4 py-5 sm:px-6 sm:py-6">
+      <main className="mx-auto max-w-[1240px] space-y-6 px-4 py-6 sm:px-6">
+        {/* Breadcrumb Lokasi Semasa */}
+        <nav aria-label="Breadcrumb" className="no-print flex items-center gap-1.5 text-sm text-slate-600">
+          <button
+            type="button"
+            onClick={() => setActiveTab('ringkasan')}
+            className="inline-flex items-center gap-1.5 font-medium text-slate-600 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
+          >
+            <Home className="h-4 w-4" />
+            Portal SK@S
+          </button>
+          <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
+          <span className="font-semibold text-slate-900">{TAB_LABELS[activeTab]}</span>
+        </nav>
+
         {loadError && (
-          <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0 text-red-600" />
               <span>{loadError}</span>
@@ -338,9 +330,9 @@ export default function App() {
             <button
               type="button"
               onClick={fetchRecords}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-800 hover:bg-red-100"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-100"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
+              <RefreshCw className="h-4 w-4" />
               Cuba Semula
             </button>
           </div>
@@ -367,21 +359,21 @@ export default function App() {
           </div>
         </div>
 
-        {/* RINGKASAN (No Entry Buttons Here) */}
+        {/* RINGKASAN (Tiada Butang Isi Borang Di Sini) */}
         {activeTab === 'ringkasan' && (
-          <div className="space-y-5">
-            <section className="no-print glass-surface rounded-2xl px-5 py-3.5">
+          <div className="space-y-6">
+            <section className="no-print surface-card px-5 py-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <CalendarRange className="h-4 w-4 text-teal-700" />
-                  <label htmlFor="ringkasan-tahun" className="text-xs font-bold uppercase tracking-wide text-slate-700">
+                  <CalendarRange className="h-4 w-4 text-blue-600" />
+                  <label htmlFor="ringkasan-tahun" className="text-sm font-semibold text-slate-800">
                     Tahun:
                   </label>
                   <select
                     id="ringkasan-tahun"
                     value={ringkasanYear}
                     onChange={(e) => setRingkasanYear(e.target.value)}
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 focus:border-teal-600 focus:outline-none"
+                    className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                   >
                     <option value="Semua">Semua Tahun</option>
                     {availableYears.map((yr) => (
@@ -392,64 +384,64 @@ export default function App() {
                   </select>
                 </div>
 
-                <div className="flex items-center gap-2.5 text-xs text-slate-700">
+                <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
                   <span>
-                    Data: <strong className="text-slate-900">{storageLabel}</strong>
+                    Sumber Data: <strong className="font-semibold text-slate-900">{storageLabel}</strong>
                   </span>
                   <button
                     type="button"
                     onClick={() => setSheetModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-semibold text-slate-800 hover:bg-slate-50"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-50"
                   >
-                    <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-700" />
+                    <FileSpreadsheet className="h-4 w-4 text-green-600" />
                     {storageMode === 'google-sheet' ? 'Urus Sheet' : 'Sambung Sheet'}
                   </button>
                 </div>
               </div>
             </section>
 
-            {/* Compact Futuristic Gradient KPI Grid */}
-            <section className="no-print grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-              <div className="glass-surface glass-interactive relative overflow-hidden rounded-2xl p-4">
-                <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-slate-700 to-indigo-600" />
-                <div className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
-                  Guru Berdaftar
-                </div>
-                <div className="font-mono-tabular mt-1.5 text-3xl font-extrabold text-slate-900">
-                  {metrics.totalTeachers}
-                </div>
-                <div className="mt-0.5 text-xs text-slate-600">SK Morib</div>
-              </div>
-              <div className="glass-surface glass-interactive relative overflow-hidden rounded-2xl p-4">
-                <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-600 to-teal-500" />
-                <div className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
-                  Lantikan JU & PT
-                </div>
-                <div className="font-mono-tabular mt-1.5 text-3xl font-extrabold text-emerald-800">
-                  {metrics.totalJuPt}
-                </div>
-                <div className="mt-0.5 text-xs text-slate-600">{ringkasanYearLabel}</div>
-              </div>
-              <div className="glass-surface glass-interactive relative overflow-hidden rounded-2xl p-4">
-                <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-600 to-cyan-500" />
-                <div className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
-                  Pencapaian Murid
-                </div>
-                <div className="font-mono-tabular mt-1.5 text-3xl font-extrabold text-blue-900">
-                  {metrics.totalPencapaian}
-                </div>
-                <div className="mt-0.5 text-xs text-slate-600">{ringkasanYearLabel}</div>
-              </div>
-              <div className="glass-surface glass-interactive relative overflow-hidden rounded-2xl p-4">
-                <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-500 to-orange-500" />
-                <div className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
-                  Johan & Emas
-                </div>
-                <div className="font-mono-tabular mt-1.5 text-3xl font-extrabold text-amber-700">
-                  {metrics.totalEmasJohan}
-                </div>
-                <div className="mt-0.5 text-xs text-slate-600">Kemenangan tertinggi</div>
-              </div>
+            {/* Kad Metrik 60-30-10 */}
+            <section className="no-print grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {loading ? (
+                Array.from({ length: 4 }).map((_, idx) => (
+                  <div key={idx} className="surface-card animate-pulse p-5">
+                    <div className="h-3.5 w-24 rounded bg-slate-200" />
+                    <div className="mt-3 h-8 w-14 rounded bg-slate-200" />
+                    <div className="mt-2 h-3.5 w-20 rounded bg-slate-100" />
+                  </div>
+                ))
+              ) : (
+                <>
+                  <div className="surface-card surface-interactive p-5">
+                    <div className="text-sm font-semibold text-slate-600">Guru Berdaftar</div>
+                    <div className="tabular-nums mt-2 text-3xl font-extrabold text-slate-900">
+                      {metrics.totalTeachers}
+                    </div>
+                    <div className="mt-1 text-xs text-slate-500">SK Morib</div>
+                  </div>
+                  <div className="surface-card surface-interactive p-5">
+                    <div className="text-sm font-semibold text-slate-600">Lantikan JU &amp; PT</div>
+                    <div className="tabular-nums mt-2 text-3xl font-extrabold text-green-700">
+                      {metrics.totalJuPt}
+                    </div>
+                    <div className="mt-1 text-xs text-slate-500">{ringkasanYearLabel}</div>
+                  </div>
+                  <div className="surface-card surface-interactive p-5">
+                    <div className="text-sm font-semibold text-slate-600">Pencapaian Murid</div>
+                    <div className="tabular-nums mt-2 text-3xl font-extrabold text-blue-600">
+                      {metrics.totalPencapaian}
+                    </div>
+                    <div className="mt-1 text-xs text-slate-500">{ringkasanYearLabel}</div>
+                  </div>
+                  <div className="surface-card surface-interactive p-5">
+                    <div className="text-sm font-semibold text-slate-600">Johan &amp; Emas</div>
+                    <div className="tabular-nums mt-2 text-3xl font-extrabold text-slate-900">
+                      {metrics.totalEmasJohan}
+                    </div>
+                    <div className="mt-1 text-xs text-slate-500">Kemenangan tertinggi</div>
+                  </div>
+                </>
+              )}
             </section>
 
             <RingkasanChart
@@ -457,6 +449,7 @@ export default function App() {
               pencapaian={ringkasanPencapaian}
               teachers={teachers}
               selectedYearLabel={ringkasanYearLabel}
+              loading={loading}
             />
 
             <PencapaianTable
@@ -480,7 +473,7 @@ export default function App() {
           </div>
         )}
 
-        {/* KEKUATAN KAMI — Single Unified Compact Card (No Duplicate Banner) */}
+        {/* KEKUATAN KAMI */}
         {activeTab === 'kekuatan' && (
           <KekuatanTable
             records={kekuatan}
@@ -492,7 +485,7 @@ export default function App() {
           />
         )}
 
-        {/* PENCAPAIAN KAMI — Single Unified Compact Card (No Duplicate Banner) */}
+        {/* PENCAPAIAN KAMI */}
         {activeTab === 'pencapaian' && (
           <PencapaianTable
             records={pencapaian}
@@ -504,34 +497,37 @@ export default function App() {
           />
         )}
 
+        {/* SENARAI GURU */}
         {activeTab === 'guru' && (
           <TeacherDirectory
             teachers={teachers}
             loading={loading}
             onAdded={(teacher) => {
               setTeachers((prev) => [...prev, teacher]);
-              showToast(`Guru ${teacher.nama} ditambah.`);
+              showToast(`Guru ${teacher.nama} berjaya ditambah.`, 'success');
             }}
             onUpdated={(teacher) => {
               setTeachers((prev) =>
                 prev.map((t) => (t.id === teacher.id ? teacher : t))
               );
-              showToast(`Maklumat ${teacher.nama} dikemaskini.`);
+              showToast(`Maklumat ${teacher.nama} dikemaskini.`, 'success');
             }}
             onDeleted={(id) => {
               setTeachers((prev) => prev.filter((t) => t.id !== id));
-              showToast('Ahli guru dipadam.');
+              showToast('Ahli guru berjaya dipadam.', 'success');
             }}
+            onError={(msg) => showToast(msg, 'error')}
           />
         )}
 
+        {/* LAPORAN SK@S */}
         {activeTab === 'laporan' && (
           <LaporanView kekuatan={kekuatan} pencapaian={pencapaian} />
         )}
       </main>
 
-      <footer className="no-print border-t border-white/90 bg-white/75 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-2 px-4 py-3.5 text-xs text-slate-600 sm:flex-row sm:px-6">
+      <footer className="no-print border-t border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-[1240px] flex-col items-center justify-between gap-2 px-4 py-4 text-sm text-slate-600 sm:flex-row sm:px-6">
           <span>Portal SK@S · Sekolah Kebangsaan Morib</span>
           <span>SKPM Kualiti@Sekolah</span>
         </div>
@@ -563,18 +559,27 @@ export default function App() {
         showToast={showToast}
       />
 
-      {toastMessage && (
+      {/* Toast Notification (Berjaya: Hijau / Ralat: Merah) */}
+      {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="no-print fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-lg border border-slate-800 bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg"
+          className={`no-print fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-3 rounded-lg border px-4 py-3 text-sm font-semibold shadow-lg ${
+            toast.variant === 'error'
+              ? 'border-red-700 bg-red-600 text-white'
+              : 'border-green-700 bg-green-600 text-white'
+          }`}
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-          <span>{toastMessage}</span>
+          {toast.variant === 'error' ? (
+            <AlertCircle className="h-5 w-5 shrink-0 text-white" />
+          ) : (
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-white" />
+          )}
+          <span>{toast.message}</span>
           <button
             type="button"
-            onClick={() => setToastMessage('')}
-            className="ml-2 text-slate-400 hover:text-white"
+            onClick={() => setToast(null)}
+            className="ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/80 hover:bg-white/15 hover:text-white"
             aria-label="Tutup notifikasi"
           >
             <X className="h-4 w-4" />

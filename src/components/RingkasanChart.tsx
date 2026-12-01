@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -17,6 +17,7 @@ interface RingkasanChartProps {
   pencapaian: PencapaianRecord[];
   teachers: TeacherRecord[];
   selectedYearLabel: string;
+  loading?: boolean;
 }
 
 type SortMode = 'jumlah' | 'kekuatan' | 'penglibatan';
@@ -58,20 +59,20 @@ const TeacherTooltip: React.FC<CustomTooltipProps> = ({ active, payload }) => {
   if (!row) return null;
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white/98 px-3.5 py-2.5 text-xs shadow-lg">
+    <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm shadow-lg">
       <p className="font-bold text-slate-900">{row.namaPenuh}</p>
-      <div className="mt-1.5 space-y-1">
-        <div className="flex items-center justify-between gap-4">
+      <div className="mt-2 space-y-1">
+        <div className="flex items-center justify-between gap-5">
           <span className="text-slate-600">Kekuatan (JU / PT / Bidang)</span>
-          <span className="font-mono-tabular font-bold text-emerald-700">{row.kekuatan}</span>
+          <span className="tabular-nums font-bold text-green-700">{row.kekuatan}</span>
         </div>
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center justify-between gap-5">
           <span className="text-slate-600">Penglibatan Murid</span>
-          <span className="font-mono-tabular font-bold text-blue-700">{row.penglibatan}</span>
+          <span className="tabular-nums font-bold text-blue-600">{row.penglibatan}</span>
         </div>
-        <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-1">
+        <div className="flex items-center justify-between gap-5 border-t border-slate-200 pt-1.5">
           <span className="font-semibold text-slate-900">Jumlah Rekod</span>
-          <span className="font-mono-tabular font-extrabold text-slate-900">{row.jumlah}</span>
+          <span className="tabular-nums font-extrabold text-slate-900">{row.jumlah}</span>
         </div>
       </div>
     </div>
@@ -83,9 +84,19 @@ export const RingkasanChart: React.FC<RingkasanChartProps> = ({
   pencapaian,
   teachers,
   selectedYearLabel,
+  loading = false,
 }) => {
   const [sortMode, setSortMode] = useState<SortMode>('jumlah');
   const [showAll, setShowAll] = useState(false);
+  const [isNarrowMobile, setIsNarrowMobile] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const update = () => setIsNarrowMobile(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
 
   const { sortedRows, totalKekuatan, totalPenglibatan } = useMemo(() => {
     const displayNames = new Map<string, string>();
@@ -131,7 +142,7 @@ export const RingkasanChart: React.FC<RingkasanChartProps> = ({
       .map(([key, item]) => ({
         key,
         namaPenuh: item.namaPenuh,
-        namaPendek: shortenLabel(item.namaPenuh, 24),
+        namaPendek: shortenLabel(item.namaPenuh, isNarrowMobile ? 16 : 24),
         kekuatan: item.kekuatan,
         penglibatan: item.penglibatan,
         jumlah: item.kekuatan + item.penglibatan,
@@ -157,22 +168,22 @@ export const RingkasanChart: React.FC<RingkasanChartProps> = ({
       totalKekuatan: sumKekuatan,
       totalPenglibatan: sumPenglibatan,
     };
-  }, [kekuatan, pencapaian, teachers, sortMode]);
+  }, [kekuatan, pencapaian, teachers, sortMode, isNarrowMobile]);
 
   const visibleRows = showAll ? sortedRows : sortedRows.slice(0, 10);
   const chartHeight = Math.max(250, visibleRows.length * 40 + 44);
 
   return (
-    <section className="glass-surface glass-interactive rounded-2xl p-5">
-      <div className="flex flex-col gap-3 border-b border-slate-200/80 pb-3.5 sm:flex-row sm:items-center sm:justify-between">
+    <section className="surface-card p-4 sm:p-6">
+      <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-teal-700" />
-            <h2 className="text-base font-bold text-slate-900">
+            <BarChart3 className="h-5 w-5 shrink-0 text-blue-600" />
+            <h2 className="text-base font-bold text-slate-900 sm:text-lg">
               Analisis Nama Guru Mengikut Kekuatan &amp; Penglibatan ({selectedYearLabel})
             </h2>
           </div>
-          <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
+          <p className="mt-1 text-sm text-slate-600">
             Susunan guru paling banyak lantikan kekuatan (JU / PT / Bidang) dan penglibatan murid.
           </p>
         </div>
@@ -180,11 +191,11 @@ export const RingkasanChart: React.FC<RingkasanChartProps> = ({
         <div
           role="group"
           aria-label="Susunan graf guru"
-          className="inline-flex rounded-xl border border-slate-200 bg-white/90 p-1 shrink-0 self-start sm:self-auto"
+          className="grid w-full grid-cols-3 gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1 sm:inline-flex sm:w-auto shrink-0"
         >
           {(
             [
-              ['jumlah', 'Jumlah Terbanyak'],
+              ['jumlah', 'Jumlah'],
               ['kekuatan', 'Kekuatan'],
               ['penglibatan', 'Penglibatan'],
             ] as [SortMode, string][]
@@ -193,10 +204,10 @@ export const RingkasanChart: React.FC<RingkasanChartProps> = ({
               key={mode}
               type="button"
               onClick={() => setSortMode(mode)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`min-h-[38px] rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3 sm:text-sm ${
                 sortMode === mode
-                  ? 'bg-gradient-to-r from-slate-900 to-indigo-950 text-white'
-                  : 'text-slate-700 hover:bg-slate-100'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-slate-700 hover:text-slate-900'
               }`}
             >
               {label}
@@ -205,35 +216,41 @@ export const RingkasanChart: React.FC<RingkasanChartProps> = ({
         </div>
       </div>
 
-      {sortedRows.length === 0 ? (
+      {loading ? (
+        <div className="mt-6 space-y-3">
+          {Array.from({ length: 5 }).map((_, idx) => (
+            <div key={idx} className="h-9 animate-pulse rounded-lg bg-slate-100" />
+          ))}
+        </div>
+      ) : sortedRows.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500">
-            <BarChart3 className="h-6 w-6" />
+          <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+            <BarChart3 className="h-7 w-7" />
           </div>
-          <p className="mt-3 text-sm font-semibold text-slate-800">
-            Tiada rekod kekuatan atau penglibatan guru untuk {selectedYearLabel}.
-          </p>
-          <p className="mt-1 max-w-md text-xs text-slate-600">
-            Sila isi rekod di tab <strong>Kekuatan Kami</strong> atau{' '}
-            <strong>Pencapaian Kami</strong> untuk menjana graf kedudukan guru secara automatik.
+          <h3 className="mt-4 text-base font-bold text-slate-900">
+            Tiada data graf untuk {selectedYearLabel}
+          </h3>
+          <p className="mt-1 max-w-md text-sm text-slate-600">
+            Isi rekod melalui tab <strong>Kekuatan Kami</strong> atau{' '}
+            <strong>Pencapaian Kami</strong> untuk melihat graf kedudukan guru secara automatik.
           </p>
         </div>
       ) : (
-        <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Graf Bar Mendatar */}
           <div className="lg:col-span-7">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-700">
               <div className="flex flex-wrap items-center gap-4">
-                <span className="inline-flex items-center gap-1.5 font-medium">
+                <span className="inline-flex items-center gap-2 font-medium">
                   <span
-                    className="h-2.5 w-4 rounded-xs bg-emerald-600"
+                    className="h-3 w-4 rounded-xs bg-green-600"
                     aria-hidden="true"
                   />
                   Kekuatan ({totalKekuatan})
                 </span>
-                <span className="inline-flex items-center gap-1.5 font-medium">
+                <span className="inline-flex items-center gap-2 font-medium">
                   <span
-                    className="h-2.5 w-4 rounded-xs bg-blue-600"
+                    className="h-3 w-4 rounded-xs bg-blue-600"
                     aria-hidden="true"
                   />
                   Penglibatan ({totalPenglibatan})
@@ -244,7 +261,7 @@ export const RingkasanChart: React.FC<RingkasanChartProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAll((prev) => !prev)}
-                  className="text-xs font-semibold text-teal-800 underline underline-offset-2 hover:text-teal-950 whitespace-nowrap"
+                  className="text-sm font-semibold text-blue-600 underline underline-offset-2 hover:text-blue-800"
                 >
                   {showAll
                     ? 'Papar 10 Teratas'
@@ -258,8 +275,8 @@ export const RingkasanChart: React.FC<RingkasanChartProps> = ({
                 <BarChart
                   data={visibleRows}
                   layout="vertical"
-                  margin={{ top: 4, right: 36, left: 4, bottom: 4 }}
-                  barSize={18}
+                  margin={{ top: 4, right: 28, left: 0, bottom: 4 }}
+                  barSize={20}
                 >
                   <CartesianGrid
                     strokeDasharray="3 3"
@@ -276,8 +293,8 @@ export const RingkasanChart: React.FC<RingkasanChartProps> = ({
                   <YAxis
                     type="category"
                     dataKey="namaPendek"
-                    width={175}
-                    tick={{ fill: '#0f172a', fontSize: 12, fontWeight: 500 }}
+                    width={isNarrowMobile ? 122 : 175}
+                    tick={{ fill: '#0f172a', fontSize: isNarrowMobile ? 11 : 13, fontWeight: 500 }}
                     axisLine={false}
                     tickLine={false}
                   />
@@ -289,7 +306,7 @@ export const RingkasanChart: React.FC<RingkasanChartProps> = ({
                     dataKey="kekuatan"
                     name="Kekuatan"
                     stackId="total"
-                    fill="#059669"
+                    fill="#16a34a"
                   />
                   <Bar
                     dataKey="penglibatan"
@@ -314,40 +331,40 @@ export const RingkasanChart: React.FC<RingkasanChartProps> = ({
           </div>
 
           {/* Jadual Kedudukan Ringkas */}
-          <div className="border-t border-slate-200/80 pt-4 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
-            <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-slate-200/80">
-              <h3 className="text-sm font-bold text-slate-800">
+          <div className="border-t border-slate-200 pt-4 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 pb-2.5">
+              <h3 className="text-base font-bold text-slate-900">
                 Kedudukan Guru Aktif ({sortedRows.length})
               </h3>
-              <span className="font-mono-tabular text-xs text-slate-500">
+              <span className="tabular-nums text-xs font-medium text-slate-500">
                 Kekuatan / Penglibatan = Jumlah
               </span>
             </div>
 
-            <div className="max-h-[400px] overflow-y-auto divide-y divide-slate-100">
+            <div className="divide-y divide-slate-200">
               {visibleRows.map((row, idx) => (
                 <div
                   key={row.key}
-                  className="flex items-center justify-between gap-3 py-2.5 text-sm"
+                  className="flex items-center justify-between gap-3 py-3 text-sm"
                 >
-                  <div className="flex items-baseline gap-2 min-w-0">
-                    <span className="font-mono-tabular w-5 shrink-0 text-xs font-semibold text-slate-500">
+                  <div className="flex items-baseline gap-2.5 min-w-0">
+                    <span className="tabular-nums w-6 shrink-0 text-xs font-bold text-slate-500">
                       {idx + 1}.
                     </span>
-                    <span className="truncate font-medium text-slate-900" title={row.namaPenuh}>
+                    <span className="truncate text-[15px] font-medium text-slate-900" title={row.namaPenuh}>
                       {row.namaPenuh}
                     </span>
                   </div>
-                  <div className="font-mono-tabular flex items-center gap-2 shrink-0 text-xs">
-                    <span className="w-6 text-right font-semibold text-emerald-700" title="Kekuatan">
+                  <div className="tabular-nums flex items-center gap-1.5 shrink-0 text-sm">
+                    <span className="w-5 text-right font-semibold text-green-700" title="Kekuatan">
                       {row.kekuatan}
                     </span>
                     <span className="text-slate-300" aria-hidden="true">/</span>
-                    <span className="w-6 text-right font-semibold text-blue-700" title="Penglibatan">
+                    <span className="w-5 text-right font-semibold text-blue-600" title="Penglibatan">
                       {row.penglibatan}
                     </span>
                     <span className="text-slate-300" aria-hidden="true">=</span>
-                    <span className="w-7 text-right font-extrabold text-slate-900" title="Jumlah">
+                    <span className="w-6 text-right font-extrabold text-slate-900" title="Jumlah">
                       {row.jumlah}
                     </span>
                   </div>
