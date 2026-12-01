@@ -5,7 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import dotenv from 'dotenv';
 import { createServer as createViteServer } from 'vite';
-import { createSeedTeachers } from './src/data/seedTeachers.ts';
+import { createSeedTeachers } from './src/seeds/seedTeachers.ts';
 import type {
   TeacherRecord,
   KekuatanRecord,

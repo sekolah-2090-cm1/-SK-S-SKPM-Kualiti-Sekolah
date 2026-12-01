@@ -1,4 +1,4 @@
-import { createSeedTeachers } from '../data/seedTeachers';
+import { createSeedTeachers } from '../seeds/seedTeachers';
 import {
   DEFAULT_GOOGLE_SHEET_SYNC_URL,
   getGoogleDriveFolderId,
