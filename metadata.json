@@ -1,0 +1,6 @@
+{
+  "name": "Portal Perekodan SK@S SK Morib",
+  "description": "Sistem penglibatan guru-guru Sekolah Kebangsaan Morib bagi perekodan Kekuatan Kami (Jawatan, Kepakaran, JU, PT) dan Pencapaian Kami (Pertandingan, Karnival & Konvensyen) untuk SK@S (SKPM Kualiti@Sekolah).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
