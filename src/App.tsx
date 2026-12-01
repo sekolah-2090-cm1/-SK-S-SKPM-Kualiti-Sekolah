@@ -455,6 +455,7 @@ export default function App() {
             <RingkasanChart
               kekuatan={ringkasanKekuatan}
               pencapaian={ringkasanPencapaian}
+              teachers={teachers}
               selectedYearLabel={ringkasanYearLabel}
             />
 
