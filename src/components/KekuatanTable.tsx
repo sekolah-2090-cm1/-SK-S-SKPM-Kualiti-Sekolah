@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Search, Pencil, Trash2, Download, Plus, ShieldCheck } from 'lucide-react';
+import { Search, Pencil, Trash2, Download, Plus, ShieldCheck, ExternalLink } from 'lucide-react';
 import {
   KekuatanRecord,
   JENIS_KEPAKARAN_OPTIONS,
@@ -104,6 +104,7 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
       'KEPAKARAN / JURULATIH / PT',
       'PERINGKAT',
       'TARIKH LANTIKAN',
+      'EVIDENS',
     ];
     const rows: string[][] = [];
     filteredRecords.forEach((rec, idx) => {
@@ -117,6 +118,7 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
           lan.bidang,
           lan.peringkat,
           formatDateMY(lan.tarikhLantikan),
+          lIdx === 0 ? rec.evidensUrl || '-' : '',
         ]);
       });
     });
@@ -313,6 +315,21 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
                     </li>
                   ))}
                 </ul>
+
+                {rec.evidensUrl && (
+                  <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                    <span className="font-medium text-slate-600">Evidens:</span>
+                    <a
+                      href={rec.evidensUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-blue-600 underline"
+                    >
+                      {rec.evidensLabel || 'Lihat Evidens'}
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -323,25 +340,26 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
               <thead>
                 <tr className="bg-slate-800 text-xs font-bold uppercase tracking-wider text-white">
                   <th className="w-12 border-r border-slate-700 px-3 py-3.5 text-center">BIL</th>
-                  <th className="border-r border-slate-700 px-4 py-3.5">NAMA PENUH</th>
-                  <th className="border-r border-slate-700 px-4 py-3.5">JAWATAN</th>
-                  <th className="border-r border-slate-700 px-4 py-3.5">
+                  <th className="border-r border-slate-700 px-3.5 py-3.5">NAMA PENUH</th>
+                  <th className="border-r border-slate-700 px-3.5 py-3.5">JAWATAN</th>
+                  <th className="border-r border-slate-700 px-3.5 py-3.5">
                     KEPAKARAN / JURULATIH (JU) / PT
                   </th>
-                  <th className="w-32 border-r border-slate-700 px-3 py-3.5">TARIKH LANTIKAN</th>
-                  <th className="no-print w-24 px-3 py-3.5 text-center">TINDAKAN</th>
+                  <th className="w-28 border-r border-slate-700 px-3 py-3.5">TARIKH</th>
+                  <th className="w-28 border-r border-slate-700 px-3 py-3.5 text-center">EVIDENS</th>
+                  <th className="no-print w-24 px-2 py-3.5 text-center">TINDAKAN</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 bg-white">
                 {filteredRecords.map((rec, index) => (
                   <tr key={rec.id} className="align-top transition-colors hover:bg-slate-50">
-                    <td className="tabular-nums border-r border-slate-200 px-4 py-4 text-center text-sm font-semibold text-slate-600">
+                    <td className="tabular-nums border-r border-slate-200 px-3 py-4 text-center text-sm font-semibold text-slate-600">
                       {index + 1}
                     </td>
-                    <td className="border-r border-slate-200 px-4 py-4 text-[15px] font-semibold text-slate-900">
+                    <td className="border-r border-slate-200 px-3.5 py-4 text-[15px] font-semibold text-slate-900">
                       {rec.namaGuru}
                     </td>
-                    <td className="border-r border-slate-200 px-4 py-4 text-slate-800">
+                    <td className="border-r border-slate-200 px-3.5 py-4 text-slate-800">
                       <div className="text-[15px] font-medium">{rec.jawatan}</div>
                       {rec.tarikhLantikanJawatan && (
                         <div className="tabular-nums mt-1 text-xs text-slate-500">
@@ -349,7 +367,7 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
                         </div>
                       )}
                     </td>
-                    <td className="border-r border-slate-200 px-4 py-4">
+                    <td className="border-r border-slate-200 px-3.5 py-4">
                       <ul className="space-y-2.5">
                         {rec.senaraiLantikan.map((lan) => (
                           <li key={lan.id} className="leading-snug">
@@ -365,7 +383,7 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
                         ))}
                       </ul>
                     </td>
-                    <td className="border-r border-slate-200 px-4 py-4">
+                    <td className="border-r border-slate-200 px-3 py-4">
                       <ul className="space-y-2.5">
                         {rec.senaraiLantikan.map((lan) => (
                           <li
@@ -378,8 +396,23 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
                         ))}
                       </ul>
                     </td>
-                    <td className="no-print px-3 py-3.5 text-center">
-                      <div className="inline-flex items-center gap-1.5">
+                    <td className="border-r border-slate-200 px-3 py-4 text-center text-sm">
+                      {rec.evidensUrl ? (
+                        <a
+                          href={rec.evidensUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-semibold text-blue-600 underline underline-offset-2 hover:text-blue-800"
+                        >
+                          Lihat
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      ) : (
+                        <span className="text-slate-400">-</span>
+                      )}
+                    </td>
+                    <td className="no-print px-2 py-3.5 text-center">
+                      <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => onEdit(rec)}

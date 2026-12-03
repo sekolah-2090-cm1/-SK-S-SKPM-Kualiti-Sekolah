@@ -32,6 +32,8 @@ var HEADERS_KEKUATAN = [
   'Tahun_Terkini',
   'Tarikh_Cipta',
   'Tarikh_Kemaskini',
+  'Evidens_URL',
+  'Evidens_Label',
 ];
 var HEADERS_PENCAPAIAN = [
   'ID',
@@ -78,6 +80,14 @@ function ensureSheet(ss, name, headers) {
     headerRange.setBackground('#0f172a');
     headerRange.setFontColor('#ffffff');
     sheet.setFrozenRows(1);
+  } else if (sheet.getLastColumn() < headers.length) {
+    var missingCount = headers.length - sheet.getLastColumn();
+    var startCol = sheet.getLastColumn() + 1;
+    var extraRange = sheet.getRange(1, startCol, 1, missingCount);
+    extraRange.setValues([headers.slice(startCol - 1)]);
+    extraRange.setFontWeight('bold');
+    extraRange.setBackground('#0f172a');
+    extraRange.setFontColor('#ffffff');
   }
   return sheet;
 }
@@ -121,6 +131,8 @@ function getAllPayload() {
       senaraiLantikan: Array.isArray(parsedLantikan) ? parsedLantikan : [],
       createdAt: String(kr[7] || new Date().toISOString()),
       updatedAt: String(kr[8] || new Date().toISOString()),
+      evidensUrl: kr[9] ? String(kr[9]) : undefined,
+      evidensLabel: kr[10] ? String(kr[10]) : undefined,
     });
   }
 
@@ -364,6 +376,8 @@ function kekuatanToRow(k) {
     extractLatestKekuatanYear(k),
     k.createdAt || '',
     k.updatedAt || '',
+    k.evidensUrl || '',
+    k.evidensLabel || '',
   ];
 }
 

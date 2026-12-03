@@ -166,6 +166,8 @@ function validateKekuatanBody(body: unknown): { ok: true; data: Omit<KekuatanRec
   const namaGuru = cleanString(obj.namaGuru, 160);
   const jawatan = cleanString(obj.jawatan, 120);
   const tarikhLantikanJawatan = cleanString(obj.tarikhLantikanJawatan, 20);
+  const evidensLabel = cleanString(obj.evidensLabel, 120);
+  const evidensCheck = sanitizeEvidensUrl(obj.evidensUrl);
 
   if (!namaGuru || namaGuru.length < 2) {
     return { ok: false, error: 'Nama penuh guru wajib diisi.' };
@@ -175,6 +177,9 @@ function validateKekuatanBody(body: unknown): { ok: true; data: Omit<KekuatanRec
   }
   if (tarikhLantikanJawatan && !isValidIsoDate(tarikhLantikanJawatan)) {
     return { ok: false, error: 'Format tarikh lantikan jawatan tidak sah.' };
+  }
+  if (!evidensCheck.valid) {
+    return { ok: false, error: 'Pautan evidens mesti menggunakan http://, https:// atau fail sijil yang dimuat naik.' };
   }
 
   const rawList = Array.isArray(obj.senaraiLantikan) ? obj.senaraiLantikan : [];
@@ -222,6 +227,8 @@ function validateKekuatanBody(body: unknown): { ok: true; data: Omit<KekuatanRec
       jawatan,
       tarikhLantikanJawatan: tarikhLantikanJawatan || undefined,
       senaraiLantikan,
+      evidensUrl: evidensCheck.url || undefined,
+      evidensLabel: evidensCheck.url ? (evidensLabel || 'Lihat Evidens') : undefined,
     },
   };
 }

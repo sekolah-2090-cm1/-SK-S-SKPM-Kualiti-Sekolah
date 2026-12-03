@@ -25,6 +25,8 @@ export interface KekuatanRecord {
   jawatan: string;
   tarikhLantikanJawatan?: string;
   senaraiLantikan: LantikanItem[];
+  evidensUrl?: string;
+  evidensLabel?: string;
   createdAt: string;
   updatedAt: string;
 }

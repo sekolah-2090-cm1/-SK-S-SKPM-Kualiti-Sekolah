@@ -8,6 +8,9 @@ import {
   ArrowLeft,
   Loader2,
   AlertCircle,
+  Upload,
+  Link as LinkIcon,
+  ExternalLink,
 } from 'lucide-react';
 import {
   KekuatanRecord,
@@ -19,7 +22,9 @@ import {
   JenisKepakaran,
   PeringkatKepakaran,
 } from '../types/skas';
-import { saveKekuatanRecord } from '../services/skasStorage';
+import { saveKekuatanRecord, uploadEvidensFile } from '../services/skasStorage';
+import { getGoogleDriveFolderUrl } from '../config/googleConfig';
+import { formatDateMY } from '../utils/formatters';
 
 interface KekuatanModalProps {
   isOpen: boolean;
@@ -46,16 +51,19 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
   editingRecord,
   teachers,
 }) => {
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [selectedTeacher, setSelectedTeacher] = useState('');
   const [customNamaGuru, setCustomNamaGuru] = useState('');
   const [jawatanSelect, setJawatanSelect] = useState(JAWATAN_OPTIONS[5]);
   const [jawatanCustom, setJawatanCustom] = useState('');
   const [tarikhLantikanJawatan, setTarikhLantikanJawatan] = useState('');
   const [senaraiLantikan, setSenaraiLantikan] = useState<LantikanItem[]>([createEmptyLantikan()]);
+  const [evidensMode, setEvidensMode] = useState<'url' | 'file'>('file');
+  const [evidensUrl, setEvidensUrl] = useState('');
+  const [evidensLabel, setEvidensLabel] = useState('');
+  const [uploadingFile, setUploadingFile] = useState(false);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
-  const [step1Submitted, setStep1Submitted] = useState(false);
-  const [step2Submitted, setStep2Submitted] = useState(false);
+  const [stepAttempted, setStepAttempted] = useState<Record<number, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState('');
 
@@ -63,8 +71,7 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
     if (!isOpen) return;
     setStep(1);
     setTouched({});
-    setStep1Submitted(false);
-    setStep2Submitted(false);
+    setStepAttempted({});
     setServerError('');
 
     if (editingRecord) {
@@ -92,6 +99,13 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
           ? editingRecord.senaraiLantikan.map((l) => ({ ...l }))
           : [createEmptyLantikan()]
       );
+      setEvidensUrl(editingRecord.evidensUrl || '');
+      setEvidensLabel(editingRecord.evidensLabel || '');
+      setEvidensMode(
+        editingRecord.evidensUrl && !editingRecord.evidensUrl.startsWith('/api/uploads/')
+          ? 'url'
+          : 'file'
+      );
     } else {
       setSelectedTeacher(teachers[0]?.nama || '__CUSTOM__');
       setCustomNamaGuru('');
@@ -99,6 +113,9 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
       setJawatanCustom('');
       setTarikhLantikanJawatan('');
       setSenaraiLantikan([createEmptyLantikan()]);
+      setEvidensUrl('');
+      setEvidensLabel('');
+      setEvidensMode('file');
     }
   }, [isOpen, editingRecord, teachers]);
 
@@ -115,14 +132,14 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
 
   const customNameError =
     selectedTeacher === '__CUSTOM__' &&
-    (touched.customNamaGuru || step1Submitted) &&
+    (touched.customNamaGuru || stepAttempted[1]) &&
     namaGuruFinal.length < 3
       ? 'Sila taip nama penuh guru (sekurang-kurangnya 3 aksara).'
       : '';
 
   const customJawatanError =
     jawatanSelect === '__OTHER__' &&
-    (touched.jawatanCustom || step1Submitted) &&
+    (touched.jawatanCustom || stepAttempted[1]) &&
     jawatanFinal.length < 2
       ? 'Sila nyatakan nama jawatan guru di SK Morib.'
       : '';
@@ -135,11 +152,11 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
     const bidangKey = `bidang_${index}`;
     const tarikhKey = `tarikh_${index}`;
     const bidangErr =
-      (touched[bidangKey] || step2Submitted) && item.bidang.trim().length < 2
+      (touched[bidangKey] || stepAttempted[2]) && item.bidang.trim().length < 2
         ? 'Sila masukkan nama bidang kepakaran, JU atau PT (contoh: JU Pendidikan Digital).'
         : '';
     const tarikhErr =
-      (touched[tarikhKey] || step2Submitted) && !item.tarikhLantikan
+      (touched[tarikhKey] || stepAttempted[2]) && !item.tarikhLantikan
         ? 'Sila pilih tarikh lantikan bagi peranan ini.'
         : '';
     return { bidangErr, tarikhErr };
@@ -148,6 +165,24 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
   const isStep2Valid = senaraiLantikan.every(
     (item) => item.bidang.trim().length >= 2 && Boolean(item.tarikhLantikan)
   );
+
+  let evidensUrlErr = '';
+  if (evidensUrl.trim() && (touched.evidensUrl || stepAttempted[3])) {
+    const trimmed = evidensUrl.trim();
+    if (!trimmed.startsWith('/api/uploads/')) {
+      try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+          evidensUrlErr = 'Pautan evidens mesti bermula dengan https:// atau http://.';
+        }
+      } catch {
+        evidensUrlErr =
+          'Format pautan tidak sah. Contoh yang betul: https://drive.google.com/file/d/...';
+      }
+    }
+  }
+
+  const isStep3Valid = !evidensUrlErr;
 
   const updateLantikan = (index: number, patch: Partial<LantikanItem>) => {
     setSenaraiLantikan((prev) =>
@@ -165,24 +200,73 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
     setSenaraiLantikan((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleNextStep = () => {
-    setStep1Submitted(true);
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const allowedTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      setServerError('Sila muat naik fail PDF, PNG, JPG atau WEBP sahaja.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setServerError('Saiz fail maksimum ialah 5MB.');
+      return;
+    }
+
     setServerError('');
-    if (!isStep1Valid) return;
-    setStep(2);
+    setUploadingFile(true);
+    try {
+      const dataBase64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Gagal membaca fail'));
+        reader.readAsDataURL(file);
+      });
+
+      const uploaded = await uploadEvidensFile({
+        fileName: file.name,
+        mimeType: file.type,
+        dataBase64,
+      });
+      setEvidensUrl(uploaded.url);
+      setEvidensLabel(uploaded.label || file.name);
+    } catch (err) {
+      setServerError(
+        err instanceof Error ? err.message : 'Ralat semasa memuat naik fail evidens.'
+      );
+    } finally {
+      setUploadingFile(false);
+    }
+  };
+
+  const handleNextStep = () => {
+    setServerError('');
+    setStepAttempted((prev) => ({ ...prev, [step]: true }));
+    if (step === 1 && isStep1Valid) {
+      setStep(2);
+    } else if (step === 2 && isStep2Valid) {
+      setStep(3);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setStep2Submitted(true);
+    setStepAttempted({ 1: true, 2: true, 3: true });
     setServerError('');
 
     if (!isStep1Valid) {
-      setStep1Submitted(true);
       setStep(1);
       return;
     }
-    if (!isStep2Valid) return;
+    if (!isStep2Valid) {
+      setStep(2);
+      return;
+    }
+    if (!isStep3Valid) {
+      setStep(3);
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -195,6 +279,8 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
             ...item,
             bidang: item.bidang.trim(),
           })),
+          evidensUrl: evidensUrl.trim() || undefined,
+          evidensLabel: evidensLabel.trim() || (evidensUrl.trim() ? 'Lihat Evidens' : undefined),
         },
         editingRecord
       );
@@ -224,8 +310,12 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
                 : 'Isi Jawatan, Kepakaran, JU & PT'}
             </h2>
             <p className="mt-0.5 text-sm text-slate-600">
-              Langkah {step} daripada 2 ·{' '}
-              {step === 1 ? 'Maklumat Guru & Jawatan' : 'Butiran Kepakaran, JU & PT'}
+              Langkah {step} daripada 3 ·{' '}
+              {step === 1
+                ? 'Maklumat Guru & Jawatan'
+                : step === 2
+                  ? 'Butiran Kepakaran, JU & PT'
+                  : 'Muat Naik Evidens & Semakan'}
             </p>
           </div>
           <button
@@ -238,49 +328,55 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
           </button>
         </div>
 
-        {/* Penunjuk Langkah */}
+        {/* Penunjuk 3 Langkah */}
         <div className="border-b border-slate-200 bg-white px-5 py-3 sm:px-6">
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setStep(1)}
-              className={`flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors min-h-[42px] ${
-                step === 1
-                  ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-600/30'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
-              }`}
-            >
-              <span
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold ${
-                  step === 1 ? 'bg-blue-600 text-white' : 'bg-green-600 text-white'
-                }`}
-              >
-                {step > 1 ? <Check className="h-3.5 w-3.5" /> : '1'}
-              </span>
-              <span className="truncate">Guru &amp; Jawatan</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                if (isStep1Valid) setStep(2);
-                else setStep1Submitted(true);
-              }}
-              className={`flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors min-h-[42px] ${
-                step === 2
-                  ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-600/30'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
-              }`}
-            >
-              <span
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold ${
-                  step === 2 ? 'bg-blue-600 text-white' : 'bg-slate-300 text-slate-700'
-                }`}
-              >
-                2
-              </span>
-              <span className="truncate">Kepakaran / JU / PT</span>
-            </button>
+          <div className="grid grid-cols-3 gap-2">
+            {(
+              [
+                [1, 'Jawatan'],
+                [2, 'Kepakaran / JU / PT'],
+                [3, 'Evidens'],
+              ] as [1 | 2 | 3, string][]
+            ).map(([num, label]) => {
+              const isDone =
+                (num === 1 && step > 1 && isStep1Valid) ||
+                (num === 2 && step > 2 && isStep2Valid);
+              const isCurrent = step === num;
+              return (
+                <button
+                  key={num}
+                  type="button"
+                  onClick={() => {
+                    if (num === 1) setStep(1);
+                    else if (num === 2) {
+                      if (isStep1Valid) setStep(2);
+                      else setStepAttempted((p) => ({ ...p, 1: true }));
+                    } else if (num === 3) {
+                      if (isStep1Valid && isStep2Valid) setStep(3);
+                      else setStepAttempted((p) => ({ ...p, 1: true, 2: true }));
+                    }
+                  }}
+                  className={`flex min-h-[42px] items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition-colors sm:px-3 sm:text-sm ${
+                    isCurrent
+                      ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-600/30'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
+                  }`}
+                >
+                  <span
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold ${
+                      isCurrent
+                        ? 'bg-blue-600 text-white'
+                        : isDone
+                          ? 'bg-green-600 text-white'
+                          : 'bg-slate-300 text-slate-700'
+                    }`}
+                  >
+                    {isDone ? <Check className="h-3.5 w-3.5" /> : num}
+                  </span>
+                  <span className="truncate">{label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -296,7 +392,8 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
               </div>
             )}
 
-            {step === 1 ? (
+            {/* LANGKAH 1 */}
+            {step === 1 && (
               <div className="space-y-4">
                 <div>
                   <label
@@ -409,7 +506,10 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
                   </div>
                 )}
               </div>
-            ) : (
+            )}
+
+            {/* LANGKAH 2 */}
+            {step === 2 && (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-100 px-4 py-3">
                   <div>
@@ -419,7 +519,7 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
                   <button
                     type="button"
                     onClick={addLantikanRow}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 whitespace-nowrap shrink-0"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 shrink-0"
                   >
                     <Plus className="h-4 w-4" />
                     Tambah Lantikan
@@ -545,15 +645,176 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
                 </div>
               </div>
             )}
+
+            {/* LANGKAH 3: EVIDENS & SEMAKAN */}
+            {step === 3 && (
+              <div className="space-y-5">
+                <div>
+                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-sm font-bold text-slate-900">
+                      Evidens Surat Lantikan / Sijil Kepakaran (Pilihan)
+                    </label>
+                    <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1">
+                      <button
+                        type="button"
+                        onClick={() => setEvidensMode('file')}
+                        className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                          evidensMode === 'file'
+                            ? 'bg-white text-slate-900 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        <Upload className="h-3.5 w-3.5" />
+                        Muat Naik Fail
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEvidensMode('url')}
+                        className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                          evidensMode === 'url'
+                            ? 'bg-white text-slate-900 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        <LinkIcon className="h-3.5 w-3.5" />
+                        Pautan Drive / URL
+                      </button>
+                    </div>
+                  </div>
+
+                  {evidensMode === 'file' ? (
+                    <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4">
+                      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+                        <div className="text-sm text-slate-600">
+                          {evidensUrl ? (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span>
+                                Fail dimuat naik:{' '}
+                                <a
+                                  href={evidensUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="font-semibold text-blue-600 underline"
+                                >
+                                  {evidensLabel || 'Lihat Evidens'}
+                                </a>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEvidensUrl('');
+                                  setEvidensLabel('');
+                                }}
+                                className="text-xs font-semibold text-red-600 hover:underline"
+                              >
+                                Buang
+                              </button>
+                            </div>
+                          ) : (
+                            <span>
+                              Muat naik surat lantikan atau sijil (PDF, PNG, JPG, maksimum 5MB) terus ke Folder Drive SK Morib.
+                            </span>
+                          )}
+                        </div>
+                        <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 shrink-0">
+                          {uploadingFile ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Upload className="h-4 w-4" />
+                          )}
+                          {uploadingFile ? 'Memuat naik...' : evidensUrl ? 'Tukar Fail' : 'Pilih Fail'}
+                          <input
+                            type="file"
+                            accept=".pdf,.png,.jpg,.jpeg,.webp"
+                            onChange={handleFileChange}
+                            className="hidden"
+                            disabled={uploadingFile}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <input
+                        type="url"
+                        value={evidensUrl}
+                        onChange={(e) => {
+                          setEvidensUrl(e.target.value);
+                          if (!evidensLabel) setEvidensLabel('Lihat Evidens');
+                        }}
+                        onBlur={() => markTouched('evidensUrl')}
+                        placeholder="https://drive.google.com/file/d/..."
+                        aria-invalid={Boolean(evidensUrlErr)}
+                        className={`min-h-[44px] w-full rounded-lg border bg-white px-3.5 py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+                          evidensUrlErr
+                            ? 'border-red-500 focus:border-red-600 focus:ring-red-600/20'
+                            : 'border-slate-300 focus:border-blue-600 focus:ring-blue-600/20'
+                        }`}
+                      />
+                      {evidensUrlErr && (
+                        <p className="text-sm text-red-600">{evidensUrlErr}</p>
+                      )}
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                        <span>Muat naik surat/sijil ke folder rasmi dan tampal pautan di atas.</span>
+                        <a
+                          href={getGoogleDriveFolderUrl()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-semibold text-blue-600 underline hover:text-blue-800"
+                        >
+                          Buka Folder Drive Sijil
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Semakan Ringkas Rekod */}
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                  <h3 className="text-sm font-bold text-slate-900">Semakan Ringkas Rekod</h3>
+                  <dl className="mt-2.5 space-y-1.5 text-sm">
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-slate-600">Nama Guru</dt>
+                      <dd className="text-right font-semibold text-slate-900">{namaGuruFinal}</dd>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-slate-600">Jawatan</dt>
+                      <dd className="text-right font-semibold text-slate-900">{jawatanFinal}</dd>
+                    </div>
+                    {tarikhLantikanJawatan && (
+                      <div className="flex justify-between gap-4">
+                        <dt className="text-slate-600">Tarikh Lantikan Jawatan</dt>
+                        <dd className="tabular-nums text-right text-slate-800">
+                          {formatDateMY(tarikhLantikanJawatan)}
+                        </dd>
+                      </div>
+                    )}
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-slate-600">Bil. Kepakaran / JU / PT</dt>
+                      <dd className="tabular-nums text-right font-bold text-green-700">
+                        {senaraiLantikan.length} lantikan
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-slate-600">Evidens</dt>
+                      <dd className="text-right font-medium text-slate-800">
+                        {evidensUrl ? evidensLabel || 'Disertakan' : 'Tiada (Pilihan)'}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Footer Tindakan */}
           <div className="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:px-6">
             <div>
-              {step === 2 ? (
+              {step > 1 ? (
                 <button
                   type="button"
-                  onClick={() => setStep(1)}
+                  onClick={() => setStep((prev) => (prev === 3 ? 2 : 1))}
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100"
                 >
                   <ArrowLeft className="h-4 w-4" />
@@ -570,7 +831,7 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
               )}
             </div>
 
-            {step === 1 ? (
+            {step < 3 ? (
               <button
                 type="button"
                 onClick={handleNextStep}
@@ -582,7 +843,7 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
             ) : (
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || uploadingFile}
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
               >
                 {submitting ? (
