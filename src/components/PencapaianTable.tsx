@@ -105,7 +105,7 @@ export const PencapaianTable: React.FC<PencapaianTableProps> = ({
       'PERANAN GURU',
       'KATEGORI',
       'PERTANDINGAN & AKTIVITI',
-      'MURID / PASUKAN',
+      'WAKIL / PASUKAN SEKOLAH',
       'PERINGKAT',
       'PENCAPAIAN',
       'EVIDENS',
@@ -133,7 +133,7 @@ export const PencapaianTable: React.FC<PencapaianTableProps> = ({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-              Pencapaian Kami · Penglibatan &amp; Kejayaan Murid
+              Pencapaian Kami · Penglibatan &amp; Kejayaan Sekolah
             </h1>
             <p className="mt-1 text-sm text-slate-600">
               Pertandingan, karnival &amp; konvensyen (Johan–Ke-5, Emas/Perak/Gangsa atau Lain-lain).
@@ -155,7 +155,7 @@ export const PencapaianTable: React.FC<PencapaianTableProps> = ({
                 className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-center text-sm font-semibold text-white transition-colors hover:bg-blue-700 sm:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
               >
                 <Plus className="h-4 w-4 shrink-0" />
-                <span>Isi Penglibatan &amp; Pencapaian Murid</span>
+                <span>Isi Penglibatan &amp; Pencapaian Sekolah</span>
               </button>
             )}
           </div>
@@ -168,7 +168,7 @@ export const PencapaianTable: React.FC<PencapaianTableProps> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama guru, pertandingan atau murid..."
+              placeholder="Cari nama guru, pertandingan atau pasukan..."
               className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
             />
           </div>
@@ -241,8 +241,8 @@ export const PencapaianTable: React.FC<PencapaianTableProps> = ({
           </h3>
           <p className="mt-1 max-w-md text-sm text-slate-600">
             {allowCreate
-              ? 'Klik butang di bawah untuk merekod penyertaan pertandingan, karnival atau konvensyen murid.'
-              : 'Tiada rekod pencapaian murid yang sepadan dengan tahun atau tapisan semasa.'}
+              ? 'Klik butang di bawah untuk merekod penyertaan pertandingan, karnival atau konvensyen sekolah.'
+              : 'Tiada rekod pencapaian sekolah yang sepadan dengan tahun atau tapisan semasa.'}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2.5">
             {hasActiveFilters && (
@@ -437,7 +437,7 @@ export const PencapaianTable: React.FC<PencapaianTableProps> = ({
 
       <ConfirmDeleteModal
         isOpen={Boolean(deleteTarget)}
-        title="Padam Rekod Pencapaian Murid"
+        title="Padam Rekod Pencapaian Sekolah"
         itemName={
           deleteTarget ? `${deleteTarget.namaAktiviti} (${deleteTarget.namaGuru})` : ''
         }

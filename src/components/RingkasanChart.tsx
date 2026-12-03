@@ -29,6 +29,7 @@ interface TeacherChartRow {
   kekuatan: number;
   penglibatan: number;
   jumlah: number;
+  kategoriRingkas: string;
 }
 
 function normalizeNameKey(name: string): string {
@@ -63,11 +64,14 @@ const TeacherTooltip: React.FC<CustomTooltipProps> = ({ active, payload }) => {
       <p className="font-bold text-slate-900">{row.namaPenuh}</p>
       <div className="mt-2 space-y-1">
         <div className="flex items-center justify-between gap-5">
-          <span className="text-slate-600">Kekuatan (JU / PT / Bidang)</span>
+          <span className="text-slate-600">Kekuatan &amp; Pengiktirafan</span>
           <span className="tabular-nums font-bold text-green-700">{row.kekuatan}</span>
         </div>
+        {row.kategoriRingkas && (
+          <div className="text-xs text-slate-500">{row.kategoriRingkas}</div>
+        )}
         <div className="flex items-center justify-between gap-5">
-          <span className="text-slate-600">Penglibatan Murid</span>
+          <span className="text-slate-600">Penglibatan Sekolah</span>
           <span className="tabular-nums font-bold text-blue-600">{row.penglibatan}</span>
         </div>
         <div className="flex items-center justify-between gap-5 border-t border-slate-200 pt-1.5">
@@ -104,7 +108,15 @@ export const RingkasanChart: React.FC<RingkasanChartProps> = ({
       displayNames.set(normalizeNameKey(t.nama), t.nama.trim());
     });
 
-    const stats = new Map<string, { namaPenuh: string; kekuatan: number; penglibatan: number }>();
+    const stats = new Map<
+      string,
+      {
+        namaPenuh: string;
+        kekuatan: number;
+        penglibatan: number;
+        kategoriMap: Map<string, number>;
+      }
+    >();
 
     const ensureEntry = (rawName: string) => {
       const key = normalizeNameKey(rawName);
@@ -115,6 +127,7 @@ export const RingkasanChart: React.FC<RingkasanChartProps> = ({
           namaPenuh: displayNames.get(key) || toDisplayCaseFallback(rawName),
           kekuatan: 0,
           penglibatan: 0,
+          kategoriMap: new Map<string, number>(),
         };
         stats.set(key, entry);
       }
@@ -128,6 +141,11 @@ export const RingkasanChart: React.FC<RingkasanChartProps> = ({
       const count = rec.senaraiLantikan.length;
       entry.kekuatan += count;
       sumKekuatan += count;
+      rec.senaraiLantikan.forEach((l) => {
+        if (l.kategori) {
+          entry.kategoriMap.set(l.kategori, (entry.kategoriMap.get(l.kategori) || 0) + 1);
+        }
+      });
     });
 
     let sumPenglibatan = 0;
@@ -146,6 +164,9 @@ export const RingkasanChart: React.FC<RingkasanChartProps> = ({
         kekuatan: item.kekuatan,
         penglibatan: item.penglibatan,
         jumlah: item.kekuatan + item.penglibatan,
+        kategoriRingkas: Array.from(item.kategoriMap.entries())
+          .map(([kat, cnt]) => `${kat} (${cnt})`)
+          .join(' · '),
       }))
       .filter((r) => r.jumlah > 0);
 
@@ -184,7 +205,7 @@ export const RingkasanChart: React.FC<RingkasanChartProps> = ({
             </h2>
           </div>
           <p className="mt-1 text-sm text-slate-600">
-            Susunan guru paling banyak lantikan kekuatan (JU / PT / Bidang) dan penglibatan murid.
+            Susunan guru paling banyak rekod kekuatan (JU, PT, kepakaran &amp; pengiktirafan) dan penglibatan sekolah.
           </p>
         </div>
 

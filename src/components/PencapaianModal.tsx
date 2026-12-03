@@ -291,8 +291,8 @@ export const PencapaianModal: React.FC<PencapaianModalProps> = ({
           <div>
             <h2 id="pencapaian-modal-title" className="text-lg font-bold text-slate-900">
               {editingRecord
-                ? 'Kemaskini Penglibatan & Pencapaian Murid'
-                : 'Isi Penglibatan & Pencapaian Murid'}
+                ? 'Kemaskini Penglibatan & Pencapaian Sekolah'
+                : 'Isi Penglibatan & Pencapaian Sekolah'}
             </h2>
             <p className="mt-0.5 text-sm text-slate-600">
               Langkah {step} daripada 3 ·{' '}
@@ -540,14 +540,14 @@ export const PencapaianModal: React.FC<PencapaianModalProps> = ({
                     htmlFor="pen-murid"
                     className="mb-1.5 block text-sm font-semibold text-slate-800"
                   >
-                    Nama Murid / Pasukan yang Dibawa (Pilihan)
+                    Nama Wakil / Pasukan Sekolah yang Dibawa (Pilihan)
                   </label>
                   <input
                     id="pen-murid"
                     type="text"
                     value={namaMurid}
                     onChange={(e) => setNamaMurid(e.target.value)}
-                    placeholder="Contoh: Pasukan Bola Jaring SK Morib / Aisyah Humaira (6 Bestari)"
+                    placeholder="Contoh: Pasukan Bola Jaring SK Morib / Pasukan Inovasi Sekolah"
                     className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                   />
                 </div>

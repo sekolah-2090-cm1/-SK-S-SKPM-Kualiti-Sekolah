@@ -4,6 +4,8 @@ import {
   KekuatanRecord,
   PencapaianRecord,
   JENIS_KEPAKARAN_OPTIONS,
+  KATEGORI_KEKUATAN_OPTIONS,
+  PENCAPAIAN_KEKUATAN_OPTIONS,
   PERINGKAT_PENCAPAIAN_OPTIONS,
   TAHAP_PENCAPAIAN_OPTIONS,
 } from '../types/skas';
@@ -39,7 +41,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({ kekuatan, pencapaian }
     return pencapaian.filter((p) => p.tahun === yr);
   }, [pencapaian, selectedYear]);
 
-  // Analisis 1: Kekuatan Guru (mengikut kategori peranan & peringkat)
+  // Analisis 1: Kekuatan Guru (mengikut kategori peranan, peringkat, kategori MOEIS & pencapaian)
   const kekuatanAnalysis = useMemo(() => {
     const allLantikan = filteredKekuatan.flatMap((k) => k.senaraiLantikan);
     const rows = JENIS_KEPAKARAN_OPTIONS.map((jenis) => {
@@ -60,14 +62,43 @@ export const LaporanView: React.FC<LaporanViewProps> = ({ kekuatan, pencapaian }
         jumlah: items.length,
       };
     });
+
+    const kategoriMap = new Map<string, number>();
+    KATEGORI_KEKUATAN_OPTIONS.forEach((kat) => kategoriMap.set(kat, 0));
+    const pencapaianMap = new Map<string, number>();
+    PENCAPAIAN_KEKUATAN_OPTIONS.forEach((pen) => pencapaianMap.set(pen, 0));
+
+    allLantikan.forEach((l) => {
+      if (l.kategori) {
+        kategoriMap.set(l.kategori, (kategoriMap.get(l.kategori) || 0) + 1);
+      }
+      if (l.pencapaian) {
+        pencapaianMap.set(l.pencapaian, (pencapaianMap.get(l.pencapaian) || 0) + 1);
+      }
+    });
+
+    const kategoriSummary = Array.from(kategoriMap.entries())
+      .filter(([, count]) => count > 0)
+      .map(([kategori, count]) => ({ kategori, count }));
+
+    const pencapaianSummary = Array.from(pencapaianMap.entries())
+      .filter(([, count]) => count > 0)
+      .map(([pencapaian, count]) => ({ pencapaian, count }));
+
+    const uniqueTeacherCount = new Set(
+      filteredKekuatan.map((k) => k.namaGuru.trim().replace(/\s+/g, ' ').toUpperCase())
+    ).size;
+
     return {
       rows,
       totalLantikan: allLantikan.length,
-      totalGuru: filteredKekuatan.length,
+      totalGuru: uniqueTeacherCount,
+      kategoriSummary,
+      pencapaianSummary,
     };
   }, [filteredKekuatan]);
 
-  // Analisis 2: Pencapaian Murid (mengikut peringkat & tahap kemenangan)
+  // Analisis 2: Pencapaian Sekolah (mengikut peringkat & tahap kemenangan)
   const pencapaianAnalysis = useMemo(() => {
     const rows = PERINGKAT_PENCAPAIAN_OPTIONS.map((peringkat) => {
       const items = filteredPencapaian.filter((p) => p.peringkat === peringkat);
@@ -106,30 +137,81 @@ export const LaporanView: React.FC<LaporanViewProps> = ({ kekuatan, pencapaian }
   const teacherSummary = useMemo(() => {
     const map = new Map<
       string,
-      { nama: string; jawatan: string; lantikanCount: number; pencapaianCount: number }
+      {
+        nama: string;
+        jawatan: string;
+        lantikanCount: number;
+        pencapaianCount: number;
+        kategoriCounts: Map<string, number>;
+        pencapaianKekuatanCounts: Map<string, number>;
+      }
     >();
+    const normalizeKey = (name: string) => name.trim().replace(/\s+/g, ' ').toUpperCase();
+
     filteredKekuatan.forEach((k) => {
-      map.set(k.namaGuru, {
-        nama: k.namaGuru,
-        jawatan: k.jawatan,
-        lantikanCount: k.senaraiLantikan.length,
-        pencapaianCount: 0,
+      const key = normalizeKey(k.namaGuru);
+      if (!key) return;
+      let existing = map.get(key);
+      if (!existing) {
+        existing = {
+          nama: k.namaGuru.trim(),
+          jawatan: k.jawatan,
+          lantikanCount: 0,
+          pencapaianCount: 0,
+          kategoriCounts: new Map<string, number>(),
+          pencapaianKekuatanCounts: new Map<string, number>(),
+        };
+        map.set(key, existing);
+      }
+      existing.lantikanCount += k.senaraiLantikan.length;
+      k.senaraiLantikan.forEach((l) => {
+        if (l.kategori) {
+          existing!.kategoriCounts.set(
+            l.kategori,
+            (existing!.kategoriCounts.get(l.kategori) || 0) + 1
+          );
+        }
+        if (l.pencapaian) {
+          existing!.pencapaianKekuatanCounts.set(
+            l.pencapaian,
+            (existing!.pencapaianKekuatanCounts.get(l.pencapaian) || 0) + 1
+          );
+        }
       });
     });
+
     filteredPencapaian.forEach((p) => {
-      const existing = map.get(p.namaGuru);
+      const key = normalizeKey(p.namaGuru);
+      if (!key) return;
+      const existing = map.get(key);
       if (existing) {
         existing.pencapaianCount += 1;
       } else {
-        map.set(p.namaGuru, {
-          nama: p.namaGuru,
+        map.set(key, {
+          nama: p.namaGuru.trim(),
           jawatan: 'Guru SK Morib',
           lantikanCount: 0,
           pencapaianCount: 1,
+          kategoriCounts: new Map<string, number>(),
+          pencapaianKekuatanCounts: new Map<string, number>(),
         });
       }
     });
-    return Array.from(map.values()).sort((a, b) => a.nama.localeCompare(b.nama));
+
+    return Array.from(map.values())
+      .map((item) => ({
+        nama: item.nama,
+        jawatan: item.jawatan,
+        lantikanCount: item.lantikanCount,
+        pencapaianCount: item.pencapaianCount,
+        kategoriRingkas: Array.from(item.kategoriCounts.entries())
+          .map(([kat, cnt]) => `${kat} (${cnt})`)
+          .join(' · '),
+        pencapaianKekuatanRingkas: Array.from(item.pencapaianKekuatanCounts.entries())
+          .map(([pen, cnt]) => `${pen} (${cnt})`)
+          .join(' · '),
+      }))
+      .sort((a, b) => a.nama.localeCompare(b.nama));
   }, [filteredKekuatan, filteredPencapaian]);
 
   const yearLabel = selectedYear === 'Semua' ? 'Semua Tahun' : `Tahun ${selectedYear}`;
@@ -139,14 +221,18 @@ export const LaporanView: React.FC<LaporanViewProps> = ({ kekuatan, pencapaian }
       'BIL',
       'NAMA GURU',
       'JAWATAN',
-      'JUMLAH LANTIKAN (JU/PT/KEPAKARAN)',
-      'JUMLAH PENCAPAIAN MURID',
+      'JUMLAH REKOD KEKUATAN',
+      'PECAHAN KATEGORI KEKUATAN',
+      'PECAHAN PENCAPAIAN KEKUATAN',
+      'JUMLAH PENCAPAIAN SEKOLAH',
     ];
     const rows = teacherSummary.map((row, idx) => [
       String(idx + 1),
       row.nama,
       row.jawatan,
       String(row.lantikanCount),
+      row.kategoriRingkas || '-',
+      row.pencapaianKekuatanRingkas || '-',
       String(row.pencapaianCount),
     ]);
     const suffix = selectedYear === 'Semua' ? 'Semua_Tahun' : selectedYear;
@@ -207,7 +293,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({ kekuatan, pencapaian }
         {/* Dua Kad Analisis Berasingan: 1. Analisis Kekuatan, 2. Analisis Pencapaian */}
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Kad 1: Analisis Kekuatan */}
-          <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <div className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
             <div className="bg-slate-800 px-4 py-3 text-sm font-bold text-white">
               Analisis Kekuatan Guru ({yearLabel})
             </div>
@@ -231,7 +317,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({ kekuatan, pencapaian }
                 </div>
               ))}
               <div className="flex items-center justify-between bg-slate-50 px-4 py-3 text-sm font-bold text-slate-900">
-                <span>Jumlah Lantikan ({kekuatanAnalysis.totalGuru} Guru)</span>
+                <span>Jumlah Rekod Kekuatan ({kekuatanAnalysis.totalGuru} Guru)</span>
                 <span className="tabular-nums text-base text-green-700">
                   {kekuatanAnalysis.totalLantikan}
                 </span>
@@ -267,7 +353,7 @@ export const LaporanView: React.FC<LaporanViewProps> = ({ kekuatan, pencapaian }
               <tfoot>
                 <tr className="border-t border-slate-200 bg-slate-50 text-sm font-bold text-slate-900">
                   <td className="px-4 py-3" colSpan={3}>
-                    Jumlah Lantikan ({kekuatanAnalysis.totalGuru} Guru Terlibat)
+                    Jumlah Rekod Kekuatan ({kekuatanAnalysis.totalGuru} Guru Terlibat)
                   </td>
                   <td className="tabular-nums px-4 py-3 text-right text-base text-green-700">
                     {kekuatanAnalysis.totalLantikan}
@@ -275,12 +361,34 @@ export const LaporanView: React.FC<LaporanViewProps> = ({ kekuatan, pencapaian }
                 </tr>
               </tfoot>
             </table>
+
+            {(kekuatanAnalysis.kategoriSummary.length > 0 ||
+              kekuatanAnalysis.pencapaianSummary.length > 0) && (
+              <div className="space-y-1 border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700">
+                {kekuatanAnalysis.kategoriSummary.length > 0 && (
+                  <div>
+                    <span className="font-semibold text-slate-900">Pecahan Kategori: </span>
+                    {kekuatanAnalysis.kategoriSummary
+                      .map((item) => `${item.kategori} (${item.count})`)
+                      .join(' · ')}
+                  </div>
+                )}
+                {kekuatanAnalysis.pencapaianSummary.length > 0 && (
+                  <div>
+                    <span className="font-semibold text-slate-900">Pencapaian Kekuatan: </span>
+                    {kekuatanAnalysis.pencapaianSummary
+                      .map((item) => `${item.pencapaian} (${item.count})`)
+                      .join(' · ')}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Kad 2: Analisis Pencapaian */}
           <div className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
             <div className="bg-slate-800 px-4 py-3 text-sm font-bold text-white">
-              Analisis Pencapaian Murid ({yearLabel})
+              Analisis Pencapaian Sekolah ({yearLabel})
             </div>
 
             {/* Mudah Alih (< md): Kad menegak tanpa skrol melintang */}
@@ -383,14 +491,19 @@ export const LaporanView: React.FC<LaporanViewProps> = ({ kekuatan, pencapaian }
                   <div className="text-xs font-semibold text-slate-500">#{idx + 1}</div>
                   <div className="text-[15px] font-semibold text-slate-900">{row.nama}</div>
                   <div className="text-xs text-slate-600">{row.jawatan}</div>
-                  <div className="tabular-nums flex items-center gap-4 pt-1 text-xs">
+                  <div className="tabular-nums flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs">
                     <span className="font-semibold text-green-700">
-                      Lantikan JU/PT/Kepakaran: {row.lantikanCount}
+                      Rekod Kekuatan: {row.lantikanCount}
                     </span>
                     <span className="font-semibold text-blue-600">
-                      Pencapaian Murid: {row.pencapaianCount}
+                      Pencapaian Sekolah: {row.pencapaianCount}
                     </span>
                   </div>
+                  {row.kategoriRingkas && (
+                    <div className="text-xs text-slate-600">
+                      Kategori: {row.kategoriRingkas}
+                    </div>
+                  )}
                 </div>
               ))
             )}
@@ -403,8 +516,8 @@ export const LaporanView: React.FC<LaporanViewProps> = ({ kekuatan, pencapaian }
                 <th className="w-14 px-4 py-3 text-center">BIL</th>
                 <th className="px-4 py-3">NAMA GURU</th>
                 <th className="px-4 py-3">JAWATAN</th>
-                <th className="px-4 py-3 text-right">LANTIKAN JU / PT / KEPAKARAN</th>
-                <th className="px-4 py-3 text-right">REKOD PENCAPAIAN MURID</th>
+                <th className="px-4 py-3 text-right">REKOD KEKUATAN GURU</th>
+                <th className="px-4 py-3 text-right">REKOD PENCAPAIAN SEKOLAH</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -424,8 +537,15 @@ export const LaporanView: React.FC<LaporanViewProps> = ({ kekuatan, pencapaian }
                       {row.nama}
                     </td>
                     <td className="px-4 py-3 text-[15px] text-slate-700">{row.jawatan}</td>
-                    <td className="tabular-nums px-4 py-3 text-right text-[15px] font-semibold text-green-700">
-                      {row.lantikanCount}
+                    <td className="px-4 py-3 text-right">
+                      <div className="tabular-nums text-[15px] font-semibold text-green-700">
+                        {row.lantikanCount}
+                      </div>
+                      {row.kategoriRingkas && (
+                        <div className="mt-0.5 text-xs text-slate-500">
+                          {row.kategoriRingkas}
+                        </div>
+                      )}
                     </td>
                     <td className="tabular-nums px-4 py-3 text-right text-[15px] font-semibold text-blue-600">
                       {row.pencapaianCount}

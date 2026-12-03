@@ -116,6 +116,10 @@ export default function App() {
 
   const metrics = useMemo(() => {
     const totalTeachers = teachers.length;
+    const totalKekuatan = ringkasanKekuatan.reduce(
+      (acc, rec) => acc + rec.senaraiLantikan.length,
+      0
+    );
     const totalJuPt = ringkasanKekuatan.reduce(
       (acc, rec) =>
         acc +
@@ -130,7 +134,7 @@ export default function App() {
     const totalEmasJohan = ringkasanPencapaian.filter(
       (p) => p.pencapaian === 'Johan' || p.pencapaian === 'Anugerah Emas'
     ).length;
-    return { totalTeachers, totalJuPt, totalPencapaian, totalEmasJohan };
+    return { totalTeachers, totalKekuatan, totalJuPt, totalPencapaian, totalEmasJohan };
   }, [teachers, ringkasanKekuatan, ringkasanPencapaian]);
 
   const handleOpenCreateKekuatan = () => {
@@ -420,14 +424,18 @@ export default function App() {
                     <div className="mt-1 text-xs text-slate-500">SK Morib</div>
                   </div>
                   <div className="surface-card surface-interactive p-5">
-                    <div className="text-sm font-semibold text-slate-600">Lantikan JU &amp; PT</div>
-                    <div className="tabular-nums mt-2 text-3xl font-extrabold text-green-700">
-                      {metrics.totalJuPt}
+                    <div className="text-sm font-semibold text-slate-600">
+                      Kekuatan &amp; Kepakaran
                     </div>
-                    <div className="mt-1 text-xs text-slate-500">{ringkasanYearLabel}</div>
+                    <div className="tabular-nums mt-2 text-3xl font-extrabold text-green-700">
+                      {metrics.totalKekuatan}
+                    </div>
+                    <div className="mt-1 text-xs text-slate-500">
+                      JU &amp; PT: {metrics.totalJuPt} · {ringkasanYearLabel}
+                    </div>
                   </div>
                   <div className="surface-card surface-interactive p-5">
-                    <div className="text-sm font-semibold text-slate-600">Pencapaian Murid</div>
+                    <div className="text-sm font-semibold text-slate-600">Pencapaian Sekolah</div>
                     <div className="tabular-nums mt-2 text-3xl font-extrabold text-blue-600">
                       {metrics.totalPencapaian}
                     </div>
