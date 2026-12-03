@@ -11,12 +11,29 @@ export type JenisKepakaran =
   | 'Kepakaran Bidang'
   | 'Jurulatih / Pengurus / Pengadil';
 
+export type KategoriKekuatan =
+  | 'Pertandingan'
+  | 'Inovasi'
+  | 'Pensijilan'
+  | 'Anugerah'
+  | 'Pengiktirafan';
+
+export type PencapaianKekuatan =
+  | 'Tempat Pertama / Anugerah / Pengiktirafan'
+  | 'Tempat Kedua'
+  | 'Tempat Ketiga'
+  | 'Saguhati'
+  | 'Penyertaan';
+
 export interface LantikanItem {
   id: string;
   jenis: JenisKepakaran;
   bidang: string;
   peringkat: PeringkatKepakaran;
   tarikhLantikan: string;
+  kategori?: KategoriKekuatan;
+  anjuran?: string;
+  pencapaian?: PencapaianKekuatan;
 }
 
 export interface KekuatanRecord {
@@ -94,6 +111,22 @@ export const PERINGKAT_KEPAKARAN_OPTIONS: PeringkatKepakaran[] = [
   'Negeri',
   'Kebangsaan',
   'Antarabangsa',
+];
+
+export const KATEGORI_KEKUATAN_OPTIONS: KategoriKekuatan[] = [
+  'Pertandingan',
+  'Inovasi',
+  'Pensijilan',
+  'Anugerah',
+  'Pengiktirafan',
+];
+
+export const PENCAPAIAN_KEKUATAN_OPTIONS: PencapaianKekuatan[] = [
+  'Tempat Pertama / Anugerah / Pengiktirafan',
+  'Tempat Kedua',
+  'Tempat Ketiga',
+  'Saguhati',
+  'Penyertaan',
 ];
 
 export const JAWATAN_OPTIONS: string[] = [

@@ -13,6 +13,8 @@ import type {
   LantikanItem,
   JenisKepakaran,
   PeringkatKepakaran,
+  KategoriKekuatan,
+  PencapaianKekuatan,
   PerananGuruAktiviti,
   JenisProgram,
   PeringkatPencapaian,
@@ -46,6 +48,22 @@ const VALID_PERINGKAT_KEPAKARAN = new Set<PeringkatKepakaran>([
   'Negeri',
   'Kebangsaan',
   'Antarabangsa',
+]);
+
+const VALID_KATEGORI_KEKUATAN = new Set<KategoriKekuatan>([
+  'Pertandingan',
+  'Inovasi',
+  'Pensijilan',
+  'Anugerah',
+  'Pengiktirafan',
+]);
+
+const VALID_PENCAPAIAN_KEKUATAN = new Set<PencapaianKekuatan>([
+  'Tempat Pertama / Anugerah / Pengiktirafan',
+  'Tempat Kedua',
+  'Tempat Ketiga',
+  'Saguhati',
+  'Penyertaan',
 ]);
 
 const VALID_PERANAN_GURU = new Set<PerananGuruAktiviti>([
@@ -197,18 +215,27 @@ function validateKekuatanBody(body: unknown): { ok: true; data: Omit<KekuatanRec
     const bidang = cleanString(row.bidang, 220);
     const peringkat = cleanString(row.peringkat, 40) as PeringkatKepakaran;
     const tarikhLantikan = cleanString(row.tarikhLantikan, 20);
+    const kategoriRaw = cleanString(row.kategori, 40);
+    const anjuran = cleanString(row.anjuran, 160);
+    const pencapaianRaw = cleanString(row.pencapaian, 80);
 
     if (!VALID_JENIS_KEPAKARAN.has(jenis)) {
       return { ok: false, error: 'Jenis peranan / kepakaran tidak sah.' };
     }
     if (!bidang || bidang.length < 2) {
-      return { ok: false, error: 'Bidang kepakaran / lantikan JU / PT wajib diisi.' };
+      return { ok: false, error: 'Program / aktiviti / butiran kepakaran wajib diisi.' };
     }
     if (!VALID_PERINGKAT_KEPAKARAN.has(peringkat)) {
       return { ok: false, error: 'Peringkat lantikan tidak sah.' };
     }
     if (!isValidIsoDate(tarikhLantikan)) {
       return { ok: false, error: 'Tarikh lantikan wajib diisi dengan format tarikh yang sah.' };
+    }
+    if (kategoriRaw && !VALID_KATEGORI_KEKUATAN.has(kategoriRaw as KategoriKekuatan)) {
+      return { ok: false, error: 'Kategori kekuatan tidak sah.' };
+    }
+    if (pencapaianRaw && !VALID_PENCAPAIAN_KEKUATAN.has(pencapaianRaw as PencapaianKekuatan)) {
+      return { ok: false, error: 'Tahap pencapaian kekuatan tidak sah.' };
     }
 
     senaraiLantikan.push({
@@ -217,6 +244,9 @@ function validateKekuatanBody(body: unknown): { ok: true; data: Omit<KekuatanRec
       bidang,
       peringkat,
       tarikhLantikan,
+      kategori: kategoriRaw ? (kategoriRaw as KategoriKekuatan) : undefined,
+      anjuran: anjuran || undefined,
+      pencapaian: pencapaianRaw ? (pencapaianRaw as PencapaianKekuatan) : undefined,
     });
   }
 

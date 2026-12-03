@@ -182,7 +182,22 @@ function summarizeLantikan(senarai) {
   if (!Array.isArray(senarai)) return '';
   return senarai
     .map(function (l) {
-      return (l.jenis || '') + ': ' + (l.bidang || '') + ' (' + (l.peringkat || '') + ' - ' + (l.tarikhLantikan || '') + ')';
+      var extras = [];
+      if (l.kategori) extras.push(l.kategori);
+      if (l.anjuran) extras.push('Anjuran: ' + l.anjuran);
+      if (l.pencapaian) extras.push(l.pencapaian);
+      var extraText = extras.length ? ' [' + extras.join(' · ') + ']' : '';
+      return (
+        (l.jenis || '') +
+        ': ' +
+        (l.bidang || '') +
+        ' (' +
+        (l.peringkat || '') +
+        ' - ' +
+        (l.tarikhLantikan || '') +
+        ')' +
+        extraText
+      );
     })
     .join(' | ');
 }

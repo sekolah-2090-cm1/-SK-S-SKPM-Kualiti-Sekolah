@@ -4,6 +4,7 @@ import {
   KekuatanRecord,
   JENIS_KEPAKARAN_OPTIONS,
   PERINGKAT_KEPAKARAN_OPTIONS,
+  KATEGORI_KEKUATAN_OPTIONS,
 } from '../types/skas';
 import {
   formatDateMY,
@@ -35,6 +36,7 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
   const [search, setSearch] = useState('');
   const [localTahun, setLocalTahun] = useState('Semua');
   const [filterJenis, setFilterJenis] = useState('Semua');
+  const [filterKategori, setFilterKategori] = useState('Semua');
   const [filterPeringkat, setFilterPeringkat] = useState('Semua');
   const [deleteTarget, setDeleteTarget] = useState<KekuatanRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -60,6 +62,9 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
       const matchesJenis =
         filterJenis === 'Semua' ||
         rec.senaraiLantikan.some((l) => l.jenis === filterJenis);
+      const matchesKategori =
+        filterKategori === 'Semua' ||
+        rec.senaraiLantikan.some((l) => l.kategori === filterKategori);
       const matchesPeringkat =
         filterPeringkat === 'Semua' ||
         rec.senaraiLantikan.some((l) => l.peringkat === filterPeringkat);
@@ -71,16 +76,26 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
           (l) =>
             l.bidang.toLowerCase().includes(q) ||
             l.jenis.toLowerCase().includes(q) ||
-            l.peringkat.toLowerCase().includes(q)
+            l.peringkat.toLowerCase().includes(q) ||
+            (l.kategori && l.kategori.toLowerCase().includes(q)) ||
+            (l.anjuran && l.anjuran.toLowerCase().includes(q)) ||
+            (l.pencapaian && l.pencapaian.toLowerCase().includes(q))
         );
-      return matchesTahun && matchesJenis && matchesPeringkat && matchesSearch;
+      return (
+        matchesTahun &&
+        matchesJenis &&
+        matchesKategori &&
+        matchesPeringkat &&
+        matchesSearch
+      );
     });
-  }, [records, search, effectiveTahun, filterJenis, filterPeringkat]);
+  }, [records, search, effectiveTahun, filterJenis, filterKategori, filterPeringkat]);
 
   const hasActiveFilters =
     Boolean(search) ||
     (selectedYear === undefined && localTahun !== 'Semua') ||
     filterJenis !== 'Semua' ||
+    filterKategori !== 'Semua' ||
     filterPeringkat !== 'Semua';
 
   const handleConfirmDelete = async () => {
@@ -100,9 +115,12 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
       'NAMA PENUH',
       'JAWATAN',
       'TARIKH LANTIKAN JAWATAN',
-      'KATEGORI PERANAN',
-      'KEPAKARAN / JURULATIH / PT',
+      'PERANAN',
+      'PROGRAM / AKTIVITI / KEPAKARAN',
       'PERINGKAT',
+      'KATEGORI',
+      'ANJURAN',
+      'PENCAPAIAN',
       'TARIKH LANTIKAN',
       'EVIDENS',
     ];
@@ -117,6 +135,9 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
           lan.jenis,
           lan.bidang,
           lan.peringkat,
+          lan.kategori || '-',
+          lan.anjuran || '-',
+          lan.pencapaian || '-',
           formatDateMY(lan.tarikhLantikan),
           lIdx === 0 ? rec.evidensUrl || '-' : '',
         ]);
@@ -168,7 +189,7 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama guru, jawatan, JU atau PT..."
+              placeholder="Cari nama guru, program, anjuran, JU atau PT..."
               className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
             />
           </div>
@@ -178,7 +199,7 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
               aria-label="Tapis tahun"
               value={localTahun}
               onChange={(e) => setLocalTahun(e.target.value)}
-              className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 sm:w-auto sm:min-w-[140px]"
+              className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 sm:w-auto sm:min-w-[135px]"
             >
               <option value="Semua">Semua Tahun</option>
               {availableYears.map((yr) => (
@@ -191,11 +212,24 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
           <select
             value={filterJenis}
             onChange={(e) => setFilterJenis(e.target.value)}
-            aria-label="Tapis mengikut kategori peranan"
-            className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 sm:w-auto sm:min-w-[175px]"
+            aria-label="Tapis mengikut peranan"
+            className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 sm:w-auto sm:min-w-[165px]"
+          >
+            <option value="Semua">Semua Peranan</option>
+            {JENIS_KEPAKARAN_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+          <select
+            value={filterKategori}
+            onChange={(e) => setFilterKategori(e.target.value)}
+            aria-label="Tapis mengikut kategori"
+            className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 sm:w-auto sm:min-w-[155px]"
           >
             <option value="Semua">Semua Kategori</option>
-            {JENIS_KEPAKARAN_OPTIONS.map((opt) => (
+            {KATEGORI_KEKUATAN_OPTIONS.map((opt) => (
               <option key={opt} value={opt}>
                 {opt}
               </option>
@@ -205,7 +239,7 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
             value={filterPeringkat}
             onChange={(e) => setFilterPeringkat(e.target.value)}
             aria-label="Tapis mengikut peringkat lantikan"
-            className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 sm:w-auto sm:min-w-[160px]"
+            className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 sm:w-auto sm:min-w-[150px]"
           >
             <option value="Semua">Semua Peringkat</option>
             {PERINGKAT_KEPAKARAN_OPTIONS.map((opt) => (
@@ -249,6 +283,7 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
                   setSearch('');
                   setLocalTahun('Semua');
                   setFilterJenis('Semua');
+                  setFilterKategori('Semua');
                   setFilterPeringkat('Semua');
                 }}
                 className="inline-flex min-h-[42px] items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
@@ -312,6 +347,17 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
                       <div className="tabular-nums text-xs text-slate-600">
                         {lan.jenis} · Peringkat {lan.peringkat} · {formatDateMY(lan.tarikhLantikan)}
                       </div>
+                      {(lan.kategori || lan.anjuran || lan.pencapaian) && (
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-600">
+                          {lan.kategori && (
+                            <span className="font-semibold text-blue-700">{lan.kategori}</span>
+                          )}
+                          {lan.anjuran && <span>Anjuran: {lan.anjuran}</span>}
+                          {lan.pencapaian && (
+                            <span className="font-medium text-slate-800">· {lan.pencapaian}</span>
+                          )}
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -379,6 +425,19 @@ export const KekuatanTable: React.FC<KekuatanTableProps> = ({
                               <span aria-hidden="true">·</span>
                               <span>Peringkat {lan.peringkat}</span>
                             </div>
+                            {(lan.kategori || lan.anjuran || lan.pencapaian) && (
+                              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-600">
+                                {lan.kategori && (
+                                  <span className="font-semibold text-blue-700">{lan.kategori}</span>
+                                )}
+                                {lan.anjuran && <span>Anjuran: {lan.anjuran}</span>}
+                                {lan.pencapaian && (
+                                  <span className="font-medium text-slate-800">
+                                    · {lan.pencapaian}
+                                  </span>
+                                )}
+                              </div>
+                            )}
                           </li>
                         ))}
                       </ul>

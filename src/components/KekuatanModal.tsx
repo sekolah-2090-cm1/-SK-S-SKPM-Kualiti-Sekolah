@@ -19,8 +19,12 @@ import {
   JAWATAN_OPTIONS,
   JENIS_KEPAKARAN_OPTIONS,
   PERINGKAT_KEPAKARAN_OPTIONS,
+  KATEGORI_KEKUATAN_OPTIONS,
+  PENCAPAIAN_KEKUATAN_OPTIONS,
   JenisKepakaran,
   PeringkatKepakaran,
+  KategoriKekuatan,
+  PencapaianKekuatan,
 } from '../types/skas';
 import { saveKekuatanRecord, uploadEvidensFile } from '../services/skasStorage';
 import { getGoogleDriveFolderUrl } from '../config/googleConfig';
@@ -41,6 +45,9 @@ function createEmptyLantikan(): LantikanItem {
     bidang: '',
     peringkat: 'Daerah',
     tarikhLantikan: '',
+    kategori: undefined,
+    anjuran: '',
+    pencapaian: undefined,
   };
 }
 
@@ -153,7 +160,7 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
     const tarikhKey = `tarikh_${index}`;
     const bidangErr =
       (touched[bidangKey] || stepAttempted[2]) && item.bidang.trim().length < 2
-        ? 'Sila masukkan nama bidang kepakaran, JU atau PT (contoh: JU Pendidikan Digital).'
+        ? 'Sila taip nama program / aktiviti / pertandingan atau butiran kepakaran.'
         : '';
     const tarikhErr =
       (touched[tarikhKey] || stepAttempted[2]) && !item.tarikhLantikan
@@ -278,6 +285,9 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
           senaraiLantikan: senaraiLantikan.map((item) => ({
             ...item,
             bidang: item.bidang.trim(),
+            kategori: item.kategori || undefined,
+            anjuran: item.anjuran?.trim() || undefined,
+            pencapaian: item.pencapaian || undefined,
           })),
           evidensUrl: evidensUrl.trim() || undefined,
           evidensLabel: evidensLabel.trim() || (evidensUrl.trim() ? 'Lihat Evidens' : undefined),
@@ -314,7 +324,7 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
               {step === 1
                 ? 'Maklumat Guru & Jawatan'
                 : step === 2
-                  ? 'Butiran Kepakaran, JU & PT'
+                  ? 'Butiran Kepakaran, JU, PT & Pengiktirafan'
                   : 'Muat Naik Evidens & Semakan'}
             </p>
           </div>
@@ -618,7 +628,7 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
 
                           <div className="sm:col-span-3">
                             <label className="mb-1.5 block text-sm font-semibold text-slate-800">
-                              Butiran Kepakaran / Jawatan JU / PT{' '}
+                              Program / Aktiviti / Pertandingan / Butiran Kepakaran{' '}
                               <span className="text-red-600">*</span>
                             </label>
                             <input
@@ -626,7 +636,7 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
                               value={item.bidang}
                               onChange={(e) => updateLantikan(index, { bidang: e.target.value })}
                               onBlur={() => markTouched(`bidang_${index}`)}
-                              placeholder="Contoh: JU Pendidikan Digital Daerah Kuala Langat / PT Olahraga MSSD"
+                              placeholder="Sila taip nama program / aktiviti / pertandingan atau butiran JU / PT"
                               aria-invalid={Boolean(bidangErr)}
                               className={`min-h-[44px] w-full rounded-lg border bg-white px-3.5 py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
                                 bidangErr
@@ -637,6 +647,67 @@ export const KekuatanModal: React.FC<KekuatanModalProps> = ({
                             {bidangErr && (
                               <p className="mt-1 text-xs text-red-600">{bidangErr}</p>
                             )}
+                          </div>
+
+                          <div>
+                            <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                              Kategori <span className="text-xs font-normal text-slate-500">(Pilihan)</span>
+                            </label>
+                            <select
+                              value={item.kategori || ''}
+                              onChange={(e) =>
+                                updateLantikan(index, {
+                                  kategori: (e.target.value || undefined) as
+                                    | KategoriKekuatan
+                                    | undefined,
+                                })
+                              }
+                              className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                            >
+                              <option value="">-- Sila Pilih --</option>
+                              {KATEGORI_KEKUATAN_OPTIONS.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {opt}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                              Anjuran <span className="text-xs font-normal text-slate-500">(Pilihan)</span>
+                            </label>
+                            <input
+                              type="text"
+                              value={item.anjuran || ''}
+                              onChange={(e) => updateLantikan(index, { anjuran: e.target.value })}
+                              placeholder="Sila isi anjuran disini"
+                              className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                              Pencapaian <span className="text-xs font-normal text-slate-500">(Pilihan)</span>
+                            </label>
+                            <select
+                              value={item.pencapaian || ''}
+                              onChange={(e) =>
+                                updateLantikan(index, {
+                                  pencapaian: (e.target.value || undefined) as
+                                    | PencapaianKekuatan
+                                    | undefined,
+                                })
+                              }
+                              className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                            >
+                              <option value="">-- Sila Pilih --</option>
+                              {PENCAPAIAN_KEKUATAN_OPTIONS.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {opt}
+                                </option>
+                              ))}
+                            </select>
                           </div>
                         </div>
                       </div>
