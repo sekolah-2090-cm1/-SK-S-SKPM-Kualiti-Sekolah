@@ -1,8 +1,64 @@
 import type { KekuatanRecord, PencapaianRecord } from '../types/skas';
 
-export function formatDateMY(isoDate?: string): string {
+const MONTH_ABBR_TO_NUM: Record<string, string> = {
+  jan: '01',
+  feb: '02',
+  mar: '03',
+  apr: '04',
+  may: '05',
+  jun: '06',
+  jul: '07',
+  aug: '08',
+  sep: '09',
+  oct: '10',
+  nov: '11',
+  dec: '12',
+};
+
+export function normalizeIsoDate(rawDate?: string, fallbackYear?: number): string {
+  if (!rawDate) return '';
+  const str = rawDate.trim();
+  if (!str) return '';
+
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(str);
+  if (isoMatch) {
+    return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+  }
+
+  const dmyMatch = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(str);
+  if (dmyMatch) {
+    const dd = dmyMatch[1].padStart(2, '0');
+    const mm = dmyMatch[2].padStart(2, '0');
+    return `${dmyMatch[3]}-${mm}-${dd}`;
+  }
+
+  // Handle full JS Date strings (e.g. "Thu Apr 30 2026 00:00:00 GMT+0800")
+  const fullJsDate =
+    /^(?:[A-Za-z]{3}\s+)?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})\s+(\d{4})/i.exec(
+      str
+    );
+  if (fullJsDate) {
+    const mm = MONTH_ABBR_TO_NUM[fullJsDate[1].toLowerCase()];
+    const dd = fullJsDate[2].padStart(2, '0');
+    if (mm) return `${fullJsDate[3]}-${mm}-${dd}`;
+  }
+
+  // Handle truncated JS Date strings from older Apps Script (e.g. "Thu Apr 30" / "Wed Dec 02")
+  const shortJsDate =
+    /^(?:[A-Za-z]{3}\s+)?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})$/i.exec(str);
+  if (shortJsDate && fallbackYear && Number.isFinite(fallbackYear) && fallbackYear >= 1990) {
+    const mm = MONTH_ABBR_TO_NUM[shortJsDate[1].toLowerCase()];
+    const dd = shortJsDate[2].padStart(2, '0');
+    if (mm) return `${fallbackYear}-${mm}-${dd}`;
+  }
+
+  return str;
+}
+
+export function formatDateMY(isoDate?: string, fallbackYear?: number): string {
   if (!isoDate) return '-';
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate);
+  const normalized = normalizeIsoDate(isoDate, fallbackYear);
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(normalized);
   if (!match) return isoDate;
   return `${match[3]}/${match[2]}/${match[1]}`;
 }
@@ -21,7 +77,8 @@ export function formatTimestampMY(isoTimestamp: string): string {
 
 export function extractYearFromIsoDate(isoDate?: string): number | null {
   if (!isoDate) return null;
-  const match = /^(\d{4})-\d{2}-\d{2}/.exec(isoDate.trim());
+  const normalized = normalizeIsoDate(isoDate);
+  const match = /^(\d{4})-\d{2}-\d{2}/.exec(normalized);
   if (!match) return null;
   const yr = Number(match[1]);
   return Number.isFinite(yr) && yr >= 1990 && yr <= 2100 ? yr : null;

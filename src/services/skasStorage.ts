@@ -8,11 +8,53 @@ import type {
   PencapaianRecord,
   TeacherRecord,
 } from '../types/skas';
+import { normalizeIsoDate } from '../utils/formatters';
 
 export interface SkasDataset {
   teachers: TeacherRecord[];
   kekuatan: KekuatanRecord[];
   pencapaian: PencapaianRecord[];
+}
+
+export interface SheetConnectionTestResult extends SkasDataset {
+  supportsUpload: boolean;
+}
+
+function normalizeDatasetDates(dataset: SkasDataset): SkasDataset {
+  return {
+    teachers: dataset.teachers,
+    kekuatan: dataset.kekuatan.map((rec) => {
+      const createdYear = Number(String(rec.createdAt || '').slice(0, 4)) || undefined;
+      return {
+        ...rec,
+        tarikhLantikanJawatan: rec.tarikhLantikanJawatan
+          ? normalizeIsoDate(rec.tarikhLantikanJawatan, createdYear)
+          : undefined,
+        senaraiLantikan: Array.isArray(rec.senaraiLantikan)
+          ? rec.senaraiLantikan.map((l) => ({
+              ...l,
+              tarikhLantikan: normalizeIsoDate(l.tarikhLantikan, createdYear),
+            }))
+          : [],
+      };
+    }),
+    pencapaian: dataset.pencapaian.map((rec) => {
+      const fallbackYear =
+        (Number.isFinite(rec.tahun) && rec.tahun >= 1990 ? rec.tahun : undefined) ||
+        Number(String(rec.timestamp || '').slice(0, 4)) ||
+        new Date().getFullYear();
+      const normalizedDate = normalizeIsoDate(rec.tarikhAktiviti, fallbackYear);
+      const parsedYear = Number(normalizedDate.slice(0, 4));
+      return {
+        ...rec,
+        tarikhAktiviti: normalizedDate,
+        tahun:
+          Number.isFinite(parsedYear) && parsedYear >= 1990
+            ? parsedYear
+            : fallbackYear,
+      };
+    }),
+  };
 }
 
 export type StorageMode = 'google-sheet' | 'local-server' | 'browser-cache';
@@ -141,7 +183,9 @@ async function postToAppsScript<T>(
   return data;
 }
 
-export async function testGoogleSheetConnection(sheetUrl: string): Promise<SkasDataset> {
+export async function testGoogleSheetConnection(
+  sheetUrl: string
+): Promise<SheetConnectionTestResult> {
   if (!isValidAppsScriptUrl(sheetUrl)) {
     throw new Error(
       'Sila masukkan URL Web App Google Apps Script yang sah (bermula dengan https://script.google.com/).'
@@ -152,14 +196,23 @@ export async function testGoogleSheetConnection(sheetUrl: string): Promise<SkasD
   if (!res.ok) {
     throw new Error('Tidak dapat menghubungi URL Google Apps Script tersebut.');
   }
-  const data = (await res.json()) as Partial<SkasDataset> & { ok?: boolean; error?: string };
+  const data = (await res.json()) as Partial<SkasDataset> & {
+    ok?: boolean;
+    error?: string;
+    supportsUpload?: boolean;
+    driveFolderId?: string;
+  };
   if (data.ok === false) {
     throw new Error(data.error || 'Ralat membaca Google Sheet.');
   }
-  return {
+  const normalized = normalizeDatasetDates({
     teachers: Array.isArray(data.teachers) ? data.teachers : [],
     kekuatan: Array.isArray(data.kekuatan) ? data.kekuatan : [],
     pencapaian: Array.isArray(data.pencapaian) ? data.pencapaian : [],
+  });
+  return {
+    ...normalized,
+    supportsUpload: Boolean(data.supportsUpload || data.driveFolderId),
   };
 }
 
@@ -193,7 +246,7 @@ export async function loadDataset(): Promise<{
       teachers = seedTeachers;
     }
 
-    const dataset: SkasDataset = { teachers, kekuatan, pencapaian };
+    const dataset = normalizeDatasetDates({ teachers, kekuatan, pencapaian });
     writeBrowserCache(dataset);
     return { dataset, mode: 'google-sheet' };
   }
@@ -417,9 +470,15 @@ export async function savePencapaianRecord(
 ): Promise<PencapaianRecord> {
   const sheetUrl = getConfiguredGoogleSheetUrl();
   const now = new Date().toISOString();
-  const tahun = Number(input.tarikhAktiviti.slice(0, 4)) || new Date().getFullYear();
+  const normalizedTarikh = normalizeIsoDate(
+    input.tarikhAktiviti,
+    editing?.tahun || new Date().getFullYear()
+  );
+  const tahun =
+    Number(normalizedTarikh.slice(0, 4)) || editing?.tahun || new Date().getFullYear();
   const normalizedInput = {
     ...input,
+    tarikhAktiviti: normalizedTarikh,
     tahun,
     namaGuru: input.namaGuru.toUpperCase(),
   };
@@ -518,7 +577,12 @@ export async function uploadEvidensFile(payload: {
       const msg = err instanceof Error ? err.message : '';
       if (msg.includes('tidak dikenali')) {
         throw new Error(
-          'Skrip Apps Script semasa belum mempunyai fungsi muat naik Drive. Sila pilih tab "Pautan Drive / URL" atau kemaskini kod Apps Script melalui butang Sheet.'
+          'URL Apps Script yang sedang disambung masih versi lama (belum menyokong muat naik Drive). Tampal URL deployment baharu melalui butang Sheet (atau guna Manage deployments > New version), atau gunakan tab "Pautan Drive / URL".'
+        );
+      }
+      if (/DriveApp|permission|access denied|not authorized/i.test(msg)) {
+        throw new Error(
+          'Kebenaran Google Drive belum diluluskan pada Apps Script. Buka Apps Script, luluskan akses Google Drive semasa deploy, atau guna tab "Pautan Drive / URL".'
         );
       }
       throw err;

@@ -161,6 +161,7 @@ function getAllPayload() {
 
   return {
     ok: true,
+    supportsUpload: true,
     school: 'SK Morib',
     spreadsheetId: SPREADSHEET_ID,
     driveFolderId: DRIVE_FOLDER_ID,
@@ -172,10 +173,23 @@ function getAllPayload() {
 
 function formatIsoCell(val) {
   if (!val) return '';
-  if (val instanceof Date) {
-    return Utilities.formatDate(val, Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur', 'yyyy-MM-dd');
+  var tz = Session.getScriptTimeZone() || 'Asia/Kuala_Lumpur';
+  if (val instanceof Date || Object.prototype.toString.call(val) === '[object Date]') {
+    return Utilities.formatDate(val, tz, 'yyyy-MM-dd');
   }
-  return String(val).slice(0, 10);
+  var str = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+    return str.slice(0, 10);
+  }
+  var dmy = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(str);
+  if (dmy) {
+    return dmy[3] + '-' + ('0' + dmy[2]).slice(-2) + '-' + ('0' + dmy[1]).slice(-2);
+  }
+  var parsed = new Date(str);
+  if (!isNaN(parsed.getTime())) {
+    return Utilities.formatDate(parsed, tz, 'yyyy-MM-dd');
+  }
+  return str;
 }
 
 function summarizeLantikan(senarai) {

@@ -53,6 +53,7 @@ export const GoogleSheetModal: React.FC<GoogleSheetModalProps> = ({
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
   const [error, setError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
+  const [versionWarning, setVersionWarning] = useState('');
   const envLocked = isUsingEnvSheetUrl();
 
   useEffect(() => {
@@ -61,6 +62,7 @@ export const GoogleSheetModal: React.FC<GoogleSheetModalProps> = ({
     setUrlTouched(false);
     setError('');
     setStatusMessage('');
+    setVersionWarning('');
     setConfirmOverwrite(false);
     setCopied(false);
   }, [isOpen]);
@@ -88,6 +90,7 @@ export const GoogleSheetModal: React.FC<GoogleSheetModalProps> = ({
     setUrlTouched(true);
     setError('');
     setStatusMessage('');
+    setVersionWarning('');
     if (!trimmedInput) {
       setError('Sila masukkan URL Web App Google Apps Script.');
       return;
@@ -104,6 +107,11 @@ export const GoogleSheetModal: React.FC<GoogleSheetModalProps> = ({
       setStatusMessage(
         `Berjaya disambungkan! Rekod ditemui: ${sheetData.teachers.length} guru, ${sheetData.kekuatan.length} kekuatan, ${sheetData.pencapaian.length} pencapaian.`
       );
+      if (!sheetData.supportsUpload) {
+        setVersionWarning(
+          'Perhatian: URL ini masih menjalankan versi Apps Script lama (muat naik fail terus ke Google Drive belum aktif). Jika anda memilih "New deployment", sila tampal URL /exec baharu di bawah. Jika mahu kekalkan URL sama, klik Deploy > Manage deployments > ikon pensel > Version: New version > Deploy.'
+        );
+      }
       showToast('Sambungan Google Sheet berpusat berjaya diaktifkan.', 'success');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Gagal menyambung ke Google Sheet.';
@@ -202,6 +210,13 @@ export const GoogleSheetModal: React.FC<GoogleSheetModalProps> = ({
             </div>
           )}
 
+          {versionWarning && (
+            <div className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+              <span>{versionWarning}</span>
+            </div>
+          )}
+
           {/* Rekod ID Rasmi Sekolah */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
@@ -269,10 +284,10 @@ export const GoogleSheetModal: React.FC<GoogleSheetModalProps> = ({
                 Klik menu <strong>Extensions &gt; Apps Script</strong>, padam kod asal, dan tampal kod yang disalin di atas.
               </li>
               <li>
-                Klik <strong>Deploy &gt; New deployment &gt; Web app</strong>. Tetapkan <em>Execute as: Me</em> dan <em>Who has access: Anyone</em>.
+                <strong>Pemasangan baharu:</strong> Klik <strong>Deploy &gt; New deployment &gt; Web app</strong> (<em>Execute as: Me</em>, <em>Who has access: Anyone</em>), kemudian salin <strong>Web App URL baharu</strong> (<code>/exec</code>) dan tampal di Langkah 2.
               </li>
               <li>
-                Salin <strong>Web App URL</strong> (berakhir dengan <code>/exec</code>) dan tampal di bawah.
+                <strong>Kemaskini skrip sedia ada (kekalkan URL sama):</strong> Klik <strong>Deploy &gt; Manage deployments &gt; ikon pensel (Edit) &gt; Version: New version &gt; Deploy</strong>, dan luluskan kebenaran Google Drive jika diminta.
               </li>
             </ol>
           </div>

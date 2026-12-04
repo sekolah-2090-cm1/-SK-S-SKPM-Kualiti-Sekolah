@@ -25,7 +25,7 @@ import {
 } from '../types/skas';
 import { savePencapaianRecord, uploadEvidensFile } from '../services/skasStorage';
 import { getGoogleDriveFolderUrl } from '../config/googleConfig';
-import { formatDateMY } from '../utils/formatters';
+import { formatDateMY, normalizeIsoDate } from '../utils/formatters';
 
 interface PencapaianModalProps {
   isOpen: boolean;
@@ -81,7 +81,7 @@ export const PencapaianModal: React.FC<PencapaianModalProps> = ({
         setCustomNamaGuru(editingRecord.namaGuru);
       }
       setPerananGuru(editingRecord.perananGuru);
-      setTarikhAktiviti(editingRecord.tarikhAktiviti);
+      setTarikhAktiviti(normalizeIsoDate(editingRecord.tarikhAktiviti, editingRecord.tahun));
       setJenisProgram(editingRecord.jenisProgram);
       setNamaAktiviti(editingRecord.namaAktiviti);
       setNamaMurid(editingRecord.namaMurid || '');
@@ -185,16 +185,19 @@ export const PencapaianModal: React.FC<PencapaianModalProps> = ({
   const isStep3Valid = !evidensUrlErr;
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const inputEl = e.target;
+    const file = inputEl.files?.[0];
     if (!file) return;
 
     const allowedTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
     if (!allowedTypes.includes(file.type)) {
       setServerError('Sila muat naik fail PDF, PNG, JPG atau WEBP sahaja.');
+      inputEl.value = '';
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
       setServerError('Saiz fail maksimum ialah 5MB.');
+      inputEl.value = '';
       return;
     }
 
@@ -221,6 +224,7 @@ export const PencapaianModal: React.FC<PencapaianModalProps> = ({
       );
     } finally {
       setUploadingFile(false);
+      inputEl.value = '';
     }
   };
 
@@ -332,6 +336,7 @@ export const PencapaianModal: React.FC<PencapaianModalProps> = ({
                   key={num}
                   type="button"
                   onClick={() => {
+                    setServerError('');
                     if (num === 1) setStep(1);
                     else if (num === 2) {
                       if (isStep1Valid) setStep(2);
@@ -370,10 +375,35 @@ export const PencapaianModal: React.FC<PencapaianModalProps> = ({
             {serverError && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                className="flex items-start justify-between gap-2.5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
-                <span>{serverError}</span>
+                <div className="flex items-start gap-2.5">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                  <div className="space-y-2">
+                    <p>{serverError}</p>
+                    {step === 3 && evidensMode === 'file' && serverError.includes('Pautan Drive') && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEvidensMode('url');
+                          setServerError('');
+                        }}
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"
+                      >
+                        <LinkIcon className="h-3.5 w-3.5" />
+                        Tukar ke Pautan Drive / URL
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setServerError('')}
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-red-500 hover:bg-red-100 hover:text-red-700"
+                  aria-label="Tutup mesej ralat"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
             )}
 
@@ -652,7 +682,10 @@ export const PencapaianModal: React.FC<PencapaianModalProps> = ({
                     <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1">
                       <button
                         type="button"
-                        onClick={() => setEvidensMode('file')}
+                        onClick={() => {
+                          setEvidensMode('file');
+                          setServerError('');
+                        }}
                         className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                           evidensMode === 'file'
                             ? 'bg-white text-slate-900 shadow-xs'
@@ -664,7 +697,10 @@ export const PencapaianModal: React.FC<PencapaianModalProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setEvidensMode('url')}
+                        onClick={() => {
+                          setEvidensMode('url');
+                          setServerError('');
+                        }}
                         className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                           evidensMode === 'url'
                             ? 'bg-white text-slate-900 shadow-xs'
@@ -724,6 +760,7 @@ export const PencapaianModal: React.FC<PencapaianModalProps> = ({
                         onChange={(e) => {
                           setEvidensUrl(e.target.value);
                           if (!evidensLabel) setEvidensLabel('Lihat Sijil');
+                          if (serverError) setServerError('');
                         }}
                         onBlur={() => markTouched('evidensUrl')}
                         placeholder="https://drive.google.com/file/d/..."
@@ -787,7 +824,10 @@ export const PencapaianModal: React.FC<PencapaianModalProps> = ({
               {step > 1 ? (
                 <button
                   type="button"
-                  onClick={() => setStep((prev) => (prev === 3 ? 2 : 1))}
+                  onClick={() => {
+                    setServerError('');
+                    setStep((prev) => (prev === 3 ? 2 : 1));
+                  }}
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100"
                 >
                   <ArrowLeft className="h-4 w-4" />
